@@ -24,7 +24,7 @@
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
-    html { font-size: 15px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    html { font-size: 15px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
     body {
       margin: 0;
       font-family: var(--font-sans);
@@ -32,6 +32,7 @@
       color: var(--text);
       line-height: 1.55;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      overflow-x: clip;
     }
     button, input, select, textarea { font-family: inherit; }
     code, pre, .mono { font-family: var(--font-mono); }
@@ -194,10 +195,12 @@
 
       <div class="card">
         <h2>Tomorrow's Schedule by Technician (PostgreSQL)</h2>
-        <table>
-          <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
-          <tbody id="tbl-schedule"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
+            <tbody id="tbl-schedule"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -215,10 +218,12 @@
       <div class="card">
         <h2>MongoDB Query — Cases Sent to a Human</h2>
         <pre id="mongo-q"></pre>
-        <table>
-          <thead><tr><th>Visit</th><th>Priority</th><th>Status</th><th>Reason</th></tr></thead>
-          <tbody id="tbl-human"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Visit</th><th>Priority</th><th>Status</th><th>Reason</th></tr></thead>
+            <tbody id="tbl-human"></tbody>
+          </table>
+        </div>
       </div>
       <div class="card">
         <h2>Sample Saved MongoDB Document (V001)</h2>
@@ -228,10 +233,12 @@
 
     <div class="card">
       <h2>All 10 Visits & Waitlist Overview</h2>
-      <table>
-        <thead><tr><th>Visit</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Slot</th><th>Status</th><th>Human?</th></tr></thead>
-        <tbody id="tbl-visits"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Visit</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Slot</th><th>Status</th><th>Human?</th></tr></thead>
+          <tbody id="tbl-visits"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
