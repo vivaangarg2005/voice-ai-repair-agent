@@ -305,11 +305,12 @@
       font-variant-numeric: tabular-nums;
     }
     th, td {
-      padding: 9px 10px;
+      padding: 10px 12px;
       text-align: left;
       vertical-align: top;
       border-bottom: 1px solid var(--border-subtle);
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
+      word-break: normal;
     }
     th {
       background: rgba(23, 32, 51, 0.75);
@@ -320,11 +321,19 @@
       letter-spacing: 0.05em;
       white-space: nowrap;
     }
+    td.nowrap { white-space: nowrap; }
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .sim-layout { grid-template-columns: minmax(0, 1fr); } }
     tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
     tbody tr:last-child td { border-bottom: none; }
     #tbl-tc tr.failed { background: var(--danger-soft); }
     #tbl-tc tr.failed td:first-child { border-left: 3px solid var(--danger); }
-    .subcell { color: var(--muted); font-size: 0.74rem; display: block; margin-top: 2px; }
+    .subcell { color: var(--muted); font-size: 0.74rem; display: block; margin-top: 2px; white-space: nowrap; }
 
     /* ── Complete Unified Status Pills ── */
     .pill {
@@ -523,60 +532,66 @@
       </div>
     </section>
 
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <span class="card-kicker">Try It Live</span>
-            <h2>Interactive Call Simulator (Hindi / Hinglish / English)</h2>
-          </div>
-          <span class="badge">LangGraph</span>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">Try It Live</span>
+          <h2>Interactive Call Simulator (Hindi / Hinglish / English)</h2>
         </div>
-        <div class="sim-presets">
-          <button type="button" class="chip" onclick="preset('V001','1','Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12. AC general cleaning ka charge kya hai?')">Hinglish + FAQ</button>
-          <button type="button" class="chip" onclick="preset('V005','7,7','')">Case 1: Press 7</button>
-          <button type="button" class="chip" onclick="preset('V006','no_answer,no_answer','')">Case 2: No Answer</button>
-          <button type="button" class="chip" onclick="preset('V007','1','Actually, I will not be home')">Case 3: Override</button>
-          <button type="button" class="chip" onclick="preset('V008','3','Come sometime after lunch, maybe')">Case 4: Vague Slot</button>
-          <button type="button" class="chip" onclick="preset('V009','1','Fridge se burning smell aa rahi hai aur spark hua')">Case 6: Safety</button>
-          <button type="button" class="chip" onclick="preset('V005','1','How much will the repair cost?')">Case 7: Unknown Cost</button>
-          <button type="button" class="chip" onclick="preset('V010','2','Do not call me again')">Case 8: DND</button>
-        </div>
-        <div class="form-row">
-          <div>
-            <label for="sim-visit">Visit ID</label>
-            <select id="sim-visit">
-              <option>V001</option><option>V002</option><option>V003</option><option>V004</option><option>V005</option>
-              <option>V006</option><option>V007</option><option>V008</option><option>V009</option><option>V010</option>
-            </select>
+        <span class="badge">LangGraph</span>
+      </div>
+      <div class="sim-layout">
+        <div>
+          <div class="sim-presets">
+            <button type="button" class="chip" onclick="preset('V001','1','Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12. AC general cleaning ka charge kya hai?')">Hinglish + FAQ</button>
+            <button type="button" class="chip" onclick="preset('V005','7,7','')">Case 1: Press 7</button>
+            <button type="button" class="chip" onclick="preset('V006','no_answer,no_answer','')">Case 2: No Answer</button>
+            <button type="button" class="chip" onclick="preset('V007','1','Actually, I will not be home')">Case 3: Override</button>
+            <button type="button" class="chip" onclick="preset('V008','3','Come sometime after lunch, maybe')">Case 4: Vague Slot</button>
+            <button type="button" class="chip" onclick="preset('V009','1','Fridge se burning smell aa rahi hai aur spark hua')">Case 6: Safety</button>
+            <button type="button" class="chip" onclick="preset('V005','1','How much will the repair cost?')">Case 7: Unknown Cost</button>
+            <button type="button" class="chip" onclick="preset('V010','2','Do not call me again')">Case 8: DND</button>
           </div>
-          <div>
-            <label for="sim-dtmf">DTMF Sequence (comma-separated)</label>
-            <input id="sim-dtmf" value="1" />
+          <div class="form-row">
+            <div>
+              <label for="sim-visit">Visit ID</label>
+              <select id="sim-visit">
+                <option>V001</option><option>V002</option><option>V003</option><option>V004</option><option>V005</option>
+                <option>V006</option><option>V007</option><option>V008</option><option>V009</option><option>V010</option>
+              </select>
+            </div>
+            <div>
+              <label for="sim-dtmf">DTMF Sequence (comma-separated)</label>
+              <input id="sim-dtmf" value="1" />
+            </div>
+          </div>
+          <label for="sim-reply">Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
+          <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
+          <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
+        </div>
+        <div id="sim-result">
+          <div class="result" style="color:var(--muted);">
+            Pick a preset or enter a Hindi / Hinglish / English reply on the left and click <b style="color:var(--text);">Simulate Call Through LangGraph</b> to inspect routing, RAG grounding, and structured JSON.
           </div>
         </div>
-        <label for="sim-reply">Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
-        <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
-        <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
-        <div id="sim-result" style="margin-top:14px;"></div>
-      </section>
+      </div>
+    </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <span class="card-kicker">PostgreSQL Demo Query</span>
-            <h2>Tomorrow's Schedule by Technician</h2>
-          </div>
-          <span class="badge ok">UNIQUE(tech,date,slot)</span>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">PostgreSQL Demo Query</span>
+          <h2>Tomorrow's Schedule by Technician</h2>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
-            <tbody id="tbl-schedule"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+        <span class="badge ok">UNIQUE(tech,date,slot)</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Technician</th><th>Time Slot</th><th>Visit ID</th><th>Customer</th><th>Appliance</th><th>Source</th><th>Decision Reason</th></tr></thead>
+          <tbody id="tbl-schedule"></tbody>
+        </table>
+      </div>
+    </section>
 
     <div class="grid-2">
       <section class="card">
@@ -715,20 +730,21 @@
 
       document.getElementById('tbl-schedule').innerHTML = s.schedule_by_technician.map(r => `
         <tr>
-          <td><b>${esc(r.technician_id)}</b><span class="subcell">${esc(r.technician_name)}</span></td>
-          <td><span class="mono">${esc(r.slot_code)}</span><span class="subcell">${esc(r.time_window)}</span></td>
-          <td class="mono">${esc(r.visit_id)}</td>
-          <td>${esc(r.customer_name)}</td>
-          <td>${esc(r.appliance_type)}</td>
-          <td>${pill(r.source)}</td>
-        </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No scheduled visits yet.</td></tr>';
+          <td class="nowrap"><b>${esc(r.technician_id)}</b><span class="subcell">${esc(r.technician_name)}</span></td>
+          <td class="nowrap"><span class="mono">${esc(r.slot_code)}</span><span class="subcell">${esc(r.time_window)}</span></td>
+          <td class="mono nowrap">${esc(r.visit_id)}</td>
+          <td class="nowrap">${esc(r.customer_name)}</td>
+          <td class="nowrap">${esc(r.appliance_type)}</td>
+          <td class="nowrap">${pill(r.source)}</td>
+          <td style="color:var(--text-secondary);min-width:220px;">${esc(r.decision_reason || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No scheduled visits yet.</td></tr>';
 
       document.getElementById('mongo-q').textContent = s.mongo_query;
       document.getElementById('tbl-human').innerHTML = s.human_handoffs.map(d => `
         <tr>
-          <td class="mono"><b>${esc(d.visit_id)}</b></td>
-          <td>${pill(d.handoff_priority || 'P2_UNCLEAR')}</td>
-          <td>${esc(d.decision_summary?.final_status || '-')}</td>
+          <td class="mono nowrap"><b>${esc(d.visit_id)}</b></td>
+          <td class="nowrap">${pill(d.handoff_priority || 'P2_UNCLEAR')}</td>
+          <td class="mono nowrap">${esc(d.decision_summary?.final_status || '-')}</td>
           <td>${esc(d.handoff_reason || '-')}</td>
         </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);">No escalations found.</td></tr>';
 
@@ -736,25 +752,25 @@
 
       document.getElementById('tbl-visits').innerHTML = bookedVisits.map(v => `
         <tr>
-          <td class="mono"><b>${esc(v.visit_id)}</b></td>
-          <td>${esc(v.customer_name)}</td>
-          <td>${esc(v.zone)}</td>
-          <td>${esc(v.appliance_type)}</td>
-          <td class="mono">${esc(v.requested_slot_code)}</td>
-          <td>${pill(v.status)}</td>
-          <td>${v.needs_human_review ? pill('P2_UNCLEAR', 'YES') : pill('CANCELLED', 'No')}</td>
+          <td class="mono nowrap"><b>${esc(v.visit_id)}</b></td>
+          <td class="nowrap">${esc(v.customer_name)}</td>
+          <td class="nowrap">${esc(v.zone)}</td>
+          <td class="nowrap">${esc(v.appliance_type)}</td>
+          <td class="mono nowrap">${esc(v.requested_slot_code)}</td>
+          <td class="nowrap">${pill(v.status)}</td>
+          <td class="nowrap">${v.needs_human_review ? pill('P2_UNCLEAR', 'YES') : pill('CANCELLED', 'No')}</td>
         </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No visits loaded.</td></tr>';
 
       document.getElementById('tbl-waitlist').innerHTML = s.waitlist.map(w => `
         <tr>
-          <td class="mono">#${esc(w.priority_rank)}</td>
-          <td class="mono"><b>${esc(w.waitlist_id)}</b></td>
-          <td>${esc(w.customer_name)}</td>
-          <td>${esc(w.zone)}</td>
-          <td>${esc(w.appliance_type)}</td>
-          <td class="mono">${esc(w.preferred_slot_code)}</td>
-          <td>${pill(w.status)}</td>
-          <td class="mono">${esc(w.promoted_visit_id || '-')}</td>
+          <td class="mono nowrap">#${esc(w.priority_rank)}</td>
+          <td class="mono nowrap"><b>${esc(w.waitlist_id)}</b></td>
+          <td class="nowrap">${esc(w.customer_name)}</td>
+          <td class="nowrap">${esc(w.zone)}</td>
+          <td class="nowrap">${esc(w.appliance_type)}</td>
+          <td class="mono nowrap">${esc(w.preferred_slot_code)}</td>
+          <td class="nowrap">${pill(w.status)}</td>
+          <td class="mono nowrap">${esc(w.promoted_visit_id || '-')}</td>
         </tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">No waitlist entries.</td></tr>';
     } catch (e) {
       toast(`Failed to load dashboard state: ${e.message}`, 'err');
