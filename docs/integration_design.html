@@ -36,6 +36,37 @@
     .diag-wrap { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; background: #0f172a; }
     .foot { margin-top: 10px; display: flex; justify-content: space-between; font-size: 10.5px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 8px; }
   </style>
+  <style>
+    h2 { font-size:13px; margin:0 0 8px; padding-bottom:5px; border-bottom:2px solid #2563eb; }
+
+    table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:10px; line-height:1.45; }
+    th, td { padding:6px 8px; text-align:left; vertical-align:top; overflow-wrap:anywhere;
+             border-bottom:1px solid rgba(127,140,160,.3); }
+    th { background:rgba(37,99,235,.14); font-weight:700; }
+    th:first-child { width:21%; }
+    th:nth-child(2) { width:22%; }
+    tbody tr:nth-child(even) { background:rgba(127,140,160,.08); }
+    td:first-child { border-left:3px solid #2563eb; }
+
+    code { font-size:.92em; padding:0 3px; border-radius:3px; background:rgba(127,140,160,.18); }
+
+    .box ul { line-height:1.55; }
+    .box li { margin-bottom:4px; }
+    .box li::marker { color:#2563eb; }
+
+    .foot { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px; line-height:1.5; }
+    .foot > span { padding-top:6px; border-top:2px solid rgba(37,99,235,.5); }
+
+    @media screen and (max-width:700px) {
+      table { display:block; overflow-x:auto; table-layout:auto; }
+      td { min-width:150px; }
+      .foot { grid-template-columns:1fr; }
+    }
+    @media print {
+      * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      tr, .box li { break-inside:avoid; }
+    }
+  </style>
 </head>
 <body>
 <div class="page">
