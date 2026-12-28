@@ -108,6 +108,21 @@
     .toast.ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
     .toast.err { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
   </style>
+  <style>
+    .result { border:1px solid #283548; border-radius:10px; background:#060b16; padding:16px; font-size:.875rem; line-height:1.55; color:#e2e8f0; }
+    .result-head { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .reply { margin:0; padding:12px 14px; background:#14213a; border-radius:4px 12px 12px 12px; max-width:65ch; white-space:pre-wrap; }
+    .reason { margin:10px 0 0; color:#94a3b8; }
+    .result details { margin-top:12px; border-top:1px solid #283548; padding-top:10px; }
+    .result summary { cursor:pointer; color:#93c5fd; }
+    .result pre { max-height:260px; overflow:auto; font-size:.78rem; }
+    .table-wrap { overflow-x:auto; }
+    #tbl-tc td { padding:10px 12px; border-bottom:1px solid #1e293b; vertical-align:top; }
+    #tbl-tc tr:hover { background:#111c30; }
+    #tbl-tc tr.failed { background:#2a1218; }
+    button:focus-visible, summary:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
+    button:disabled { opacity:.55; cursor:wait; }
+  </style>
 </head>
 <body>
   <header>
@@ -186,10 +201,12 @@
 
     <div class="card" id="tc-card" style="display:none;">
       <h2>8 Required Test Cases Verification <span id="tc-badge" class="badge ok"></span></h2>
-      <table>
-        <thead><tr><th>#</th><th>Scenario</th><th>Result</th><th>Status</th><th>Priority</th><th>DB Verification</th></tr></thead>
-        <tbody id="tbl-tc"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Scenario</th><th>Result</th><th>Status</th><th>Priority</th><th>DB Verification</th></tr></thead>
+          <tbody id="tbl-tc"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="grid-2">
@@ -263,49 +280,89 @@
        <td>${v.needs_human_review ? 'YES' : 'No'}</td></tr>`
     ).join('');
   }
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const pill = (cls, text = cls) => `<span class="pill ${esc(cls)}">${esc(text)}</span>`;
+
+  function renderResult(d) {
+    document.getElementById('sim-result').innerHTML = `
+      <div class="result" aria-live="polite">
+        <div class="result-head">${pill(d.final_status)}${d.handoff_priority ? pill(d.handoff_priority) : ''}</div>
+        <p class="reply">${esc(d.final_customer_message || 'No reply was generated.')}</p>
+        <p class="reason">Reason: ${esc(d.one_line_reason || 'Not provided')}</p>
+        <details>
+          <summary>Extracted data and retrieval details</summary>
+          <pre>${esc(JSON.stringify({ extracted_json: d.extracted_json, rag: d.rag_interactions }, null, 2))}</pre>
+        </details>
+      </div>`;
+  }
+
+  async function request(url) {
+    const btn = document.activeElement?.closest('button');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(url, { method: 'POST' });
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      toast(`Request failed: ${e.message}. Check the server and try again.`, 'err');
+      return null;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function runCampaign() {
-    const res = await fetch('/api/campaign/run', { method: 'POST' });
-    const d = await res.json();
+    const d = await request('/api/campaign/run');
+    if (!d) return;
     toast(`Campaign complete: ${d.schedule_by_technician.length} scheduled, ${d.human_handoffs.length} human handoffs, ${d.dnd_customers.length} DND.`);
     loadState();
   }
+
   async function simulateCall() {
-    const body = {
-      visit_id: document.getElementById('sim-visit').value,
-      dtmf_sequence: document.getElementById('sim-dtmf').value.split(',').map(x => x.trim()),
-      customer_reply: document.getElementById('sim-reply').value
-    };
-    const res = await fetch('/api/simulate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
-    const d = await res.json();
-    document.getElementById('sim-result').innerHTML = `
-      <div style="background:#060b16;border:1px solid #283548;border-radius:8px;padding:12px;font-size:0.82rem;">
-        <div><b>Status:</b> <span class="pill ${d.final_status}">${d.final_status}</span> ${d.handoff_priority ? `<span class="pill ${d.handoff_priority}">${d.handoff_priority}</span>` : ''}</div>
-        <div style="margin-top:6px;"><b>Agent Reply:</b> ${d.final_customer_message || '-'}</div>
-        <div style="margin-top:4px;color:#94a3b8;"><b>One-line Reason:</b> ${d.one_line_reason || '-'}</div>
-        <pre style="margin-top:8px;max-height:170px;">${JSON.stringify({ extracted_json: d.extracted_json, rag: d.rag_interactions }, null, 2)}</pre>
-      </div>`;
-    loadState();
+    const btn = document.activeElement?.closest('button');
+    if (btn) btn.disabled = true;
+    try {
+      const body = {
+        visit_id: document.getElementById('sim-visit').value,
+        dtmf_sequence: document.getElementById('sim-dtmf').value.split(',').map(x => x.trim()),
+        customer_reply: document.getElementById('sim-reply').value
+      };
+      const res = await fetch('/api/simulate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const d = await res.json();
+      renderResult(d);
+      loadState();
+    } catch (e) {
+      toast(`Request failed: ${e.message}. Check the server and try again.`, 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
+
   async function runTestCases() {
-    const res = await fetch('/api/test-cases/run', { method: 'POST' });
-    const d = await res.json();
+    const d = await request('/api/test-cases/run');
+    if (!d) return;
     document.getElementById('tc-card').style.display = 'block';
-    document.getElementById('tc-badge').textContent = `${d.passed} / ${d.total} PASSED`;
-    document.getElementById('tbl-tc').innerHTML = d.results.map(r =>
-      `<tr><td>${r.case}</td><td>${r.title}</td><td><span class="pill ${r.passed ? 'PASS' : 'P0_SAFETY'}">${r.passed ? 'PASS' : 'FAIL'}</span></td>
-       <td>${r.final_status}</td><td>${r.handoff_priority || 'auto'}</td><td>${r.db_verification}</td></tr>`
-    ).join('');
-    toast(`Executed all 8 test cases: ${d.passed}/${d.total} PASSED`);
+    document.getElementById('tc-badge').textContent = `${d.passed} of ${d.total} passed`;
+    document.getElementById('tbl-tc').innerHTML = [...d.results]
+      .sort((a, b) => a.passed - b.passed)
+      .map(r => `<tr class="${r.passed ? '' : 'failed'}">
+        <td>${esc(r.case)}</td><td>${esc(r.title)}</td>
+        <td>${pill(r.passed ? 'PASS' : 'P0_SAFETY', r.passed ? 'Pass' : 'Fail')}</td>
+        <td>${esc(r.final_status)}</td><td>${esc(r.handoff_priority || 'auto')}</td>
+        <td>${esc(r.db_verification)}</td></tr>`).join('');
+    toast(`Test run finished: ${d.passed} of ${d.total} passed`, d.passed === d.total ? 'ok' : 'err');
   }
+
   async function testDoubleBooking() {
-    const res = await fetch('/api/test-double-booking', { method: 'POST' });
-    const d = await res.json();
-    toast(d.blocked ? `BLOCKED by ${d.constraint}: ${d.message}` : d.message, d.blocked ? 'ok' : 'err');
+    const d = await request('/api/test-double-booking');
+    if (d) toast(d.blocked ? `Blocked by ${d.constraint}: ${d.message}` : d.message, d.blocked ? 'ok' : 'err');
   }
+
   async function runTraces() {
-    const res = await fetch('/api/traces/run', { method: 'POST' });
-    const d = await res.json();
-    toast(`Traces saved! Success=${d.successful_summary.final_status} | Failed=${d.failed_summary.error_type}`);
+    const d = await request('/api/traces/run');
+    if (d) toast(`Traces saved. Success: ${d.successful_summary.final_status}. Failure: ${d.failed_summary.error_type}`);
   }
   loadState();
 </script>
