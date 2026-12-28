@@ -78,8 +78,9 @@
     .kpi .val { font-size: 1.85rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
     .kpi .lbl { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
     .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; margin-bottom: 20px; }
+    .grid-2 > * { min-width: 0; }
     @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; min-width: 0; }
     .card h2 { margin: 0 0 14px; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.015em; display: flex; justify-content: space-between; align-items: center; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -94,6 +95,7 @@
       background: #060b16; border: 1px solid var(--border); border-radius: 8px;
       padding: 13px 14px; overflow-x: auto; font-family: var(--font-mono);
       font-size: 0.78rem; line-height: 1.5; color: #bae6fd; max-height: 300px;
+      white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
     }
     label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
     select, input, textarea {
