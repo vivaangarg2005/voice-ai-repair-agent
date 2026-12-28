@@ -3,295 +3,668 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HomeCare Voice AI Repair Agent — Live Dashboard</title>
+  <title>HomeCare Voice AI — Live Operations Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    /* ── HomeCare Unified Design System (shared across Dashboard, Integration & Flow views) ── */
     :root {
       --bg: #0b1120;
+      --bg-glow: rgba(56, 189, 248, 0.08);
       --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #283548;
+      --surface-2: #172033;
+      --surface-inset: #060b16;
+      --border: #243247;
+      --border-subtle: #1b273b;
       --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --purple: #a78bfa;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.38);
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --ok-border: rgba(16, 185, 129, 0.38);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --warn-border: rgba(245, 158, 11, 0.38);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --danger-border: rgba(239, 68, 68, 0.40);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --neutral-soft: rgba(148, 163, 184, 0.15);
+      --neutral-border: rgba(148, 163, 184, 0.30);
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+
     * { box-sizing: border-box; }
-    html { font-size: 15px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
+    html {
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
     body {
       margin: 0;
       font-family: var(--font-sans);
-      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 42%);
+      background:
+        radial-gradient(900px 420px at 90% -80px, rgba(56, 189, 248, 0.12), transparent 65%),
+        radial-gradient(700px 380px at 10% -60px, rgba(167, 139, 250, 0.08), transparent 60%),
+        var(--bg);
       color: var(--text);
       line-height: 1.55;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       overflow-x: clip;
+      min-height: 100vh;
     }
     button, input, select, textarea { font-family: inherit; }
     code, pre, .mono { font-family: var(--font-mono); }
-    header {
-      padding: 18px 28px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      background: rgba(11,17,32,0.86);
-      backdrop-filter: blur(10px);
+
+    /* ── Shared Sticky Topbar ── */
+    .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    h1 { font-size: 1.3rem; font-weight: 700; margin: 0; letter-spacing: -0.025em; }
-    .sub { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
-    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.18));
+      border: 1px solid var(--accent-border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.2; margin-top: 2px; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .nav a {
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+    }
+    .nav a:hover { color: var(--text); background: var(--surface-2); }
+    .nav a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    /* ── Status Strip & Main Container ── */
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 56px; }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badges { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
     .badge {
       font-family: var(--font-mono);
-      font-size: 0.74rem; padding: 4px 10px; border-radius: 999px;
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
+      font-size: 0.71rem;
       font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      white-space: nowrap;
     }
-    .badge.ok { color: var(--green); border-color: rgba(16,185,129,0.4); }
-    .badge.warn { color: var(--amber); border-color: rgba(245,158,11,0.4); }
-    .badge.err { color: var(--red); border-color: rgba(239,68,68,0.4); }
-    .container { max-width: 1380px; margin: 0 auto; padding: 24px 28px 60px; }
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-    button, .link-btn {
-      background: var(--accent); color: #062133; border: none; padding: 9px 16px;
-      border-radius: 8px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
-      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+    .badge.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-border); }
+    .badge.err { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+
+    /* ── Buttons ── */
+    .btn, button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #062133;
+      font-size: 0.82rem;
+      font-weight: 600;
       letter-spacing: -0.01em;
-      transition: transform 0.1s, opacity 0.15s;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    button:hover, .link-btn:hover { opacity: 0.92; transform: translateY(-1px); }
-    button.secondary, .link-btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 22px; }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; }
-    .kpi .val { font-size: 1.85rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-    .kpi .lbl { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
-    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; margin-bottom: 20px; }
-    .grid-2 > * { min-width: 0; }
-    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; min-width: 0; }
-    .card h2 { margin: 0 0 14px; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.015em; display: flex; justify-content: space-between; align-items: center; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; }
-    .pill.CONFIRMED, .pill.PROMOTED, .pill.PASS { background: rgba(16,185,129,0.16); color: #6ee7b7; }
-    .pill.RESCHEDULED, .pill.WAITLIST_PROMOTED, .pill.BOOKED_RESCHEDULED { background: rgba(56,189,248,0.16); color: #7dd3fc; }
-    .pill.CANCELLED, .pill.DND_OPT_OUT { background: rgba(148,163,184,0.18); color: #cbd5e1; }
-    .pill.P0_SAFETY, .pill.HUMAN_HANDOFF_URGENT { background: rgba(239,68,68,0.22); color: #fca5a5; }
-    .pill.HUMAN_HANDOFF_UNCLEAR, .pill.HUMAN_HANDOFF_FAQ, .pill.RESCHEDULE_NEEDED, .pill.WRONG_KEY, .pill.NO_ANSWER { background: rgba(245,158,11,0.18); color: #fcd34d; }
-    pre {
-      background: #060b16; border: 1px solid var(--border); border-radius: 8px;
-      padding: 13px 14px; overflow-x: auto; font-family: var(--font-mono);
-      font-size: 0.78rem; line-height: 1.5; color: #bae6fd; max-height: 300px;
-      white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+    .btn:hover, button:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn.secondary, button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
     }
-    label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
-    select, input, textarea {
-      width: 100%; background: #0a1222; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 9px 11px; font-size: 0.88rem; margin-bottom: 12px;
+    .btn.secondary:hover, button.secondary:hover { border-color: var(--accent-border); }
+    .btn.danger, button.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
     }
-    .sim-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .chip { font-size: 0.75rem; font-weight: 500; padding: 5px 9px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
-    .chip:hover { border-color: var(--accent); }
-    .toast { padding: 11px 15px; border-radius: 8px; margin-bottom: 16px; font-size: 0.88rem; font-weight: 500; display: none; }
+    button:focus-visible, .btn:focus-visible, summary:focus-visible, .nav a:focus-visible,
+    select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+
+    /* ── Toast ── */
+    .toast {
+      display: none;
+      padding: 11px 15px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
     .toast.show { display: block; }
-    .toast.ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
-    .toast.err { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
-  </style>
-  <style>
-    .result { border:1px solid #283548; border-radius:10px; background:#060b16; padding:16px; font-size:.875rem; line-height:1.55; color:#e2e8f0; }
-    .result-head { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-    .reply { margin:0; padding:12px 14px; background:#14213a; border-radius:4px 12px 12px 12px; max-width:65ch; white-space:pre-wrap; }
-    .reason { margin:10px 0 0; color:#94a3b8; }
-    .result details { margin-top:12px; border-top:1px solid #283548; padding-top:10px; }
-    .result summary { cursor:pointer; color:#93c5fd; }
-    .result pre { max-height:260px; overflow:auto; font-size:.78rem; }
-    .table-wrap { overflow-x:auto; }
-    #tbl-tc td { padding:10px 12px; border-bottom:1px solid #1e293b; vertical-align:top; }
-    #tbl-tc tr:hover { background:#111c30; }
-    #tbl-tc tr.failed { background:#2a1218; }
-    button:focus-visible, summary:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
-    button:disabled { opacity:.55; cursor:wait; }
+    .toast.ok { background: var(--ok-soft); border-color: var(--ok-border); color: #a7f3d0; }
+    .toast.err { background: var(--danger-soft); border-color: var(--danger-border); color: #fecaca; }
+
+    /* ── KPI Row ── */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) { .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi .lbl {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi .val {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+    .kpi.ok .val { color: var(--ok); }
+    .kpi.accent .val { color: var(--accent); }
+    .kpi.warn .val { color: var(--warn); }
+    .kpi.muted .val { color: var(--text-secondary); }
+
+    /* ── Grid & Cards ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-2 > * { min-width: 0; }
+    @media (max-width: 1080px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+    .grid-2 .card { margin-bottom: 0; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* ── Unified Tables ── */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: rgba(23, 32, 51, 0.75);
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+    tbody tr:last-child td { border-bottom: none; }
+    #tbl-tc tr.failed { background: var(--danger-soft); }
+    #tbl-tc tr.failed td:first-child { border-left: 3px solid var(--danger); }
+    .subcell { color: var(--muted); font-size: 0.74rem; display: block; margin-top: 2px; }
+
+    /* ── Complete Unified Status Pills ── */
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      border: 1px solid var(--neutral-border);
+      background: var(--neutral-soft);
+      color: var(--text-secondary);
+    }
+    .pill.CONFIRMED, .pill.BOOKED_CONFIRMED, .pill.FILLED_FROM_WAITLIST, .pill.PROMOTED, .pill.PASS {
+      background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok);
+    }
+    .pill.RESCHEDULED, .pill.WAITLIST_PROMOTED, .pill.BOOKED_RESCHEDULED {
+      background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent);
+    }
+    .pill.P0_SAFETY, .pill.P1_URGENT, .pill.HUMAN_HANDOFF_URGENT, .pill.FAIL {
+      background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger);
+    }
+    .pill.HUMAN_HANDOFF_UNCLEAR, .pill.HUMAN_HANDOFF_FAQ, .pill.RESCHEDULE_NEEDED,
+    .pill.WRONG_KEY, .pill.NO_ANSWER, .pill.P2_FAQ_GAP, .pill.P2_UNCLEAR,
+    .pill.P3_WRONG_KEY, .pill.P3_NO_ANSWER, .pill.P3_SLOT_CONFLICT {
+      background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn);
+    }
+    .pill.CANCELLED, .pill.DND_OPT_OUT, .pill.WAITING, .pill.SKIPPED_DND {
+      background: var(--neutral-soft); border-color: var(--neutral-border); color: var(--text-secondary);
+    }
+
+    /* ── Code / JSON / Query Panels ── */
+    pre {
+      margin: 0;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #bae6fd;
+      max-height: 310px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+    .query-pre { margin-bottom: 12px; max-height: 130px; color: #cbd5e1; }
+
+    /* ── Form Controls & Simulator ── */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    select, input, textarea {
+      width: 100%;
+      background: var(--surface-inset);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      margin-bottom: 11px;
+      transition: border-color 0.15s;
+    }
+    select:hover, input:hover, textarea:hover { border-color: #364a68; }
+    textarea { resize: vertical; }
+
+    .sim-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      appearance: none;
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); transform: none; }
+
+    /* ── Simulation Result Card ── */
+    .result {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-inset);
+      padding: 14px 16px;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .result-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+    .reply {
+      margin: 0;
+      padding: 11px 13px;
+      background: #14213a;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 4px 12px 12px 12px;
+      max-width: 68ch;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .reason { margin: 10px 0 0; color: var(--muted); font-size: 0.81rem; }
+    .result details { margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 9px; }
+    .result summary { cursor: pointer; color: var(--accent); font-size: 0.8rem; font-weight: 500; }
+    .result pre { margin-top: 8px; max-height: 240px; font-size: 0.75rem; }
+
+    /* ── Footer ── */
+    .foot {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 24px 30px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>HomeCare Voice AI Repair Agent</h1>
-      <div class="sub">LangGraph • LangChain Structured Output • Grounded RAG • PostgreSQL + MongoDB • LangSmith</div>
-    </div>
-    <div class="badges">
-      <span class="badge" id="b-date">Date: ...</span>
-      <span class="badge ok" id="b-pg">DB: ...</span>
-      <span class="badge ok" id="b-mg">Doc: ...</span>
-      <span class="badge warn" id="b-llm">LLM: ...</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">HomeCare Voice AI</span>
+          <span class="brand-sub" style="display:block;">LangGraph • LangChain • Grounded RAG • PostgreSQL + MongoDB</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="/" class="active">Live Dashboard</a>
+        <a href="/docs/integration">Integration Design</a>
+        <a href="/docs/flow">Flow Diagram</a>
+      </nav>
     </div>
   </header>
 
-  <div class="container">
-    <div class="toolbar">
-      <button onclick="runCampaign()">Run 10-Visit Campaign + Waitlist</button>
-      <button class="secondary" onclick="runTestCases()">Run All 8 Test Cases</button>
-      <button class="danger" onclick="testDoubleBooking()">Test Double-Booking Guard</button>
-      <button class="secondary" onclick="runTraces()">Export LangSmith Traces</button>
-      <a class="link-btn secondary" href="/docs/integration" target="_blank">1-Page Integration Design</a>
-      <a class="link-btn secondary" href="/docs/flow-diagram.svg" target="_blank">LangGraph Flow Diagram</a>
-    </div>
-
-    <div id="toast" class="toast"></div>
-
-    <div class="kpis">
-      <div class="kpi"><div class="val" id="k-visits">0</div><div class="lbl">Booked Visits</div></div>
-      <div class="kpi"><div class="val" id="k-sched">0</div><div class="lbl">Final Scheduled</div></div>
-      <div class="kpi"><div class="val" id="k-wl">0</div><div class="lbl">Waitlist Promoted</div></div>
-      <div class="kpi"><div class="val" id="k-human">0</div><div class="lbl">Human Handoffs</div></div>
-      <div class="kpi"><div class="val" id="k-dnd">0</div><div class="lbl">DND Opt-Outs</div></div>
-    </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <h2>Interactive Call Simulator (Hindi / Hinglish / English)</h2>
-        <div class="sim-presets">
-          <span class="chip" onclick="preset('V001','1','Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12. AC general cleaning ka charge kya hai?')">Hinglish + FAQ</span>
-          <span class="chip" onclick="preset('V005','7,7','')">Case 1: Press 7</span>
-          <span class="chip" onclick="preset('V006','no_answer,no_answer','')">Case 2: No Answer</span>
-          <span class="chip" onclick="preset('V007','1','Actually, I will not be home')">Case 3: Override Cancel</span>
-          <span class="chip" onclick="preset('V008','3','Come sometime after lunch, maybe')">Case 4: Vague Slot</span>
-          <span class="chip" onclick="preset('V009','1','Fridge se burning smell aa rahi hai aur spark hua')">Case 6: Burning Smell</span>
-          <span class="chip" onclick="preset('V005','1','How much will the repair cost?')">Case 7: Unknown Cost</span>
-          <span class="chip" onclick="preset('V010','2','Do not call me again')">Case 8: DND</span>
-        </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <div>
-            <label>Visit ID</label>
-            <select id="sim-visit">
-              <option>V001</option><option>V002</option><option>V003</option><option>V004</option><option>V005</option>
-              <option>V006</option><option>V007</option><option>V008</option><option>V009</option><option>V010</option>
-            </select>
-          </div>
-          <div>
-            <label>DTMF Sequence (comma-separated)</label>
-            <input id="sim-dtmf" value="1" />
-          </div>
-        </div>
-        <label>Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
-        <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
-        <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
-        <div id="sim-result" style="margin-top:12px;"></div>
+  <main class="container">
+    <div class="status-bar">
+      <div class="actions">
+        <button onclick="runCampaign()">Run 10-Visit Campaign</button>
+        <button class="secondary" onclick="runTestCases()">Run 8 Test Cases</button>
+        <button class="danger" onclick="testDoubleBooking()">Test Double-Booking Guard</button>
+        <button class="secondary" onclick="runTraces()">Export LangSmith Traces</button>
       </div>
-
-      <div class="card">
-        <h2>Tomorrow's Schedule by Technician (PostgreSQL)</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
-            <tbody id="tbl-schedule"></tbody>
-          </table>
-        </div>
+      <div class="badges">
+        <span class="badge" id="b-date">Date: ...</span>
+        <span class="badge ok" id="b-pg">SQL: ...</span>
+        <span class="badge ok" id="b-mg">Doc: ...</span>
+        <span class="badge warn" id="b-llm">LLM: ...</span>
       </div>
     </div>
 
-    <div class="card" id="tc-card" style="display:none;">
-      <h2>8 Required Test Cases Verification <span id="tc-badge" class="badge ok"></span></h2>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <section class="kpis" aria-label="Campaign Metrics">
+      <div class="kpi"><div class="kpi-top"><span class="lbl">Booked Visits</span></div><div class="val" id="k-visits">0</div></div>
+      <div class="kpi ok"><div class="kpi-top"><span class="lbl">Final Scheduled</span></div><div class="val" id="k-sched">0</div></div>
+      <div class="kpi accent"><div class="kpi-top"><span class="lbl">Waitlist Promoted</span></div><div class="val" id="k-wl">0</div></div>
+      <div class="kpi warn"><div class="kpi-top"><span class="lbl">Human Handoffs</span></div><div class="val" id="k-human">0</div></div>
+      <div class="kpi muted"><div class="kpi-top"><span class="lbl">DND Opt-Outs</span></div><div class="val" id="k-dnd">0</div></div>
+    </section>
+
+    <section class="card" id="tc-card" style="display:none;">
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">Automated Verification</span>
+          <h2>8 Required Assignment Test Cases</h2>
+        </div>
+        <span id="tc-badge" class="badge ok"></span>
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>#</th><th>Scenario</th><th>Result</th><th>Status</th><th>Priority</th><th>DB Verification</th></tr></thead>
           <tbody id="tbl-tc"></tbody>
         </table>
       </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">Try It Live</span>
+            <h2>Interactive Call Simulator (Hindi / Hinglish / English)</h2>
+          </div>
+          <span class="badge">LangGraph</span>
+        </div>
+        <div class="sim-presets">
+          <button type="button" class="chip" onclick="preset('V001','1','Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12. AC general cleaning ka charge kya hai?')">Hinglish + FAQ</button>
+          <button type="button" class="chip" onclick="preset('V005','7,7','')">Case 1: Press 7</button>
+          <button type="button" class="chip" onclick="preset('V006','no_answer,no_answer','')">Case 2: No Answer</button>
+          <button type="button" class="chip" onclick="preset('V007','1','Actually, I will not be home')">Case 3: Override</button>
+          <button type="button" class="chip" onclick="preset('V008','3','Come sometime after lunch, maybe')">Case 4: Vague Slot</button>
+          <button type="button" class="chip" onclick="preset('V009','1','Fridge se burning smell aa rahi hai aur spark hua')">Case 6: Safety</button>
+          <button type="button" class="chip" onclick="preset('V005','1','How much will the repair cost?')">Case 7: Unknown Cost</button>
+          <button type="button" class="chip" onclick="preset('V010','2','Do not call me again')">Case 8: DND</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="sim-visit">Visit ID</label>
+            <select id="sim-visit">
+              <option>V001</option><option>V002</option><option>V003</option><option>V004</option><option>V005</option>
+              <option>V006</option><option>V007</option><option>V008</option><option>V009</option><option>V010</option>
+            </select>
+          </div>
+          <div>
+            <label for="sim-dtmf">DTMF Sequence (comma-separated)</label>
+            <input id="sim-dtmf" value="1" />
+          </div>
+        </div>
+        <label for="sim-reply">Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
+        <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
+        <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
+        <div id="sim-result" style="margin-top:14px;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">PostgreSQL Demo Query</span>
+            <h2>Tomorrow's Schedule by Technician</h2>
+          </div>
+          <span class="badge ok">UNIQUE(tech,date,slot)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
+            <tbody id="tbl-schedule"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
     <div class="grid-2">
-      <div class="card">
-        <h2>MongoDB Query — Cases Sent to a Human</h2>
-        <pre id="mongo-q"></pre>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">MongoDB Demo Query</span>
+            <h2>Cases Escalated to a Human</h2>
+          </div>
+          <span class="badge warn" id="human-count-badge">0 cases</span>
+        </div>
+        <pre class="query-pre" id="mongo-q"></pre>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Visit</th><th>Priority</th><th>Status</th><th>Reason</th></tr></thead>
             <tbody id="tbl-human"></tbody>
           </table>
         </div>
-      </div>
-      <div class="card">
-        <h2>Sample Saved MongoDB Document (V001)</h2>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">MongoDB Document</span>
+            <h2>Sample Saved Session (V001)</h2>
+          </div>
+          <span class="badge">call_sessions</span>
+        </div>
         <pre id="mongo-doc"></pre>
-      </div>
+      </section>
     </div>
 
-    <div class="card">
-      <h2>All 10 Visits & Waitlist Overview</h2>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">Relational State</span>
+          <h2>All 10 Booked Visits</h2>
+        </div>
+        <span class="badge">visits</span>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Visit</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Slot</th><th>Status</th><th>Human?</th></tr></thead>
+          <thead><tr><th>Visit</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Requested Slot</th><th>Status</th><th>Human?</th></tr></thead>
           <tbody id="tbl-visits"></tbody>
         </table>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">Freed-Slot Backfill</span>
+          <h2>Waiting List (4 Customers)</h2>
+        </div>
+        <span class="badge">waitlist</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rank</th><th>ID</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Preferred Slot</th><th>Status</th><th>Promoted Visit</th></tr></thead>
+          <tbody id="tbl-waitlist"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>HomeCare Appliances • Synthetic mock data only (zero real phone calls)</span>
+    <span>Consistent Design System • Inter + JetBrains Mono • Dual-DB &amp; LangSmith ready</span>
+  </footer>
 
 <script>
-  function toast(msg, kind='ok') {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const pill = (cls, text = cls) => `<span class="pill ${esc(cls)}">${esc(text)}</span>`;
+
+  let toastTimer = null;
+  function toast(msg, kind = 'ok') {
     const el = document.getElementById('toast');
     el.className = `toast show ${kind}`;
     el.textContent = msg;
-    setTimeout(() => el.classList.remove('show'), 7000);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 7000);
   }
+
   function preset(v, d, r) {
     document.getElementById('sim-visit').value = v;
     document.getElementById('sim-dtmf').value = d;
     document.getElementById('sim-reply').value = r;
   }
-  async function loadState() {
-    const res = await fetch('/api/state');
-    const s = await res.json();
-    document.getElementById('b-date').textContent = `Date: ${s.visit_date}`;
-    document.getElementById('b-pg').textContent = `SQL: ${s.relational_backend}`;
-    document.getElementById('b-mg').textContent = `Doc: ${s.document_backend}`;
-    document.getElementById('b-llm').textContent = `LLM: ${s.llm_mode}`;
-
-    document.getElementById('k-visits').textContent = s.visits.filter(v => !v.visit_id.startsWith('V_WL_')).length;
-    document.getElementById('k-sched').textContent = s.schedule_by_technician.length;
-    document.getElementById('k-wl').textContent = s.waitlist.filter(w => w.status === 'PROMOTED').length;
-    document.getElementById('k-human').textContent = s.human_handoffs.length;
-    document.getElementById('k-dnd').textContent = s.dnd_customers.length;
-
-    document.getElementById('tbl-schedule').innerHTML = s.schedule_by_technician.map(r =>
-      `<tr><td><b>${r.technician_id}</b><br><span style="color:#94a3b8">${r.technician_name}</span></td>
-       <td>${r.slot_code}<br><span style="color:#94a3b8">${r.time_window}</span></td>
-       <td>${r.visit_id}</td><td>${r.customer_name}</td><td>${r.appliance_type}</td>
-       <td><span class="pill ${r.source}">${r.source}</span></td></tr>`
-    ).join('') || '<tr><td colspan="6">No rows yet.</td></tr>';
-
-    document.getElementById('mongo-q').textContent = s.mongo_query;
-    document.getElementById('tbl-human').innerHTML = s.human_handoffs.map(d =>
-      `<tr><td><b>${d.visit_id}</b></td><td><span class="pill ${d.handoff_priority}">${d.handoff_priority}</span></td>
-       <td>${d.decision_summary?.final_status || '-'}</td><td>${d.handoff_reason || '-'}</td></tr>`
-    ).join('') || '<tr><td colspan="4">None escalated.</td></tr>';
-
-    document.getElementById('mongo-doc').textContent = JSON.stringify(s.sample_mongo_doc || {}, null, 2);
-
-    document.getElementById('tbl-visits').innerHTML = s.visits.map(v =>
-      `<tr><td><b>${v.visit_id}</b></td><td>${v.customer_name}</td><td>${v.zone}</td><td>${v.appliance_type}</td>
-       <td>${v.requested_slot_code}</td><td><span class="pill ${v.status}">${v.status}</span></td>
-       <td>${v.needs_human_review ? 'YES' : 'No'}</td></tr>`
-    ).join('');
-  }
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
-    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const pill = (cls, text = cls) => `<span class="pill ${esc(cls)}">${esc(text)}</span>`;
 
   function renderResult(d) {
     document.getElementById('sim-result').innerHTML = `
@@ -321,6 +694,73 @@
     }
   }
 
+  async function loadState() {
+    try {
+      const res = await fetch('/api/state');
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const s = await res.json();
+
+      document.getElementById('b-date').textContent = `Date: ${s.visit_date}`;
+      document.getElementById('b-pg').textContent = `SQL: ${s.relational_backend}`;
+      document.getElementById('b-mg').textContent = `Doc: ${s.document_backend}`;
+      document.getElementById('b-llm').textContent = `LLM: ${s.llm_mode}`;
+
+      const bookedVisits = s.visits.filter(v => !v.visit_id.startsWith('V_WL_'));
+      document.getElementById('k-visits').textContent = bookedVisits.length;
+      document.getElementById('k-sched').textContent = s.schedule_by_technician.length;
+      document.getElementById('k-wl').textContent = s.waitlist.filter(w => w.status === 'PROMOTED').length;
+      document.getElementById('k-human').textContent = s.human_handoffs.length;
+      document.getElementById('k-dnd').textContent = s.dnd_customers.length;
+      document.getElementById('human-count-badge').textContent = `${s.human_handoffs.length} escalated`;
+
+      document.getElementById('tbl-schedule').innerHTML = s.schedule_by_technician.map(r => `
+        <tr>
+          <td><b>${esc(r.technician_id)}</b><span class="subcell">${esc(r.technician_name)}</span></td>
+          <td><span class="mono">${esc(r.slot_code)}</span><span class="subcell">${esc(r.time_window)}</span></td>
+          <td class="mono">${esc(r.visit_id)}</td>
+          <td>${esc(r.customer_name)}</td>
+          <td>${esc(r.appliance_type)}</td>
+          <td>${pill(r.source)}</td>
+        </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No scheduled visits yet.</td></tr>';
+
+      document.getElementById('mongo-q').textContent = s.mongo_query;
+      document.getElementById('tbl-human').innerHTML = s.human_handoffs.map(d => `
+        <tr>
+          <td class="mono"><b>${esc(d.visit_id)}</b></td>
+          <td>${pill(d.handoff_priority || 'P2_UNCLEAR')}</td>
+          <td>${esc(d.decision_summary?.final_status || '-')}</td>
+          <td>${esc(d.handoff_reason || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);">No escalations found.</td></tr>';
+
+      document.getElementById('mongo-doc').textContent = JSON.stringify(s.sample_mongo_doc || {}, null, 2);
+
+      document.getElementById('tbl-visits').innerHTML = bookedVisits.map(v => `
+        <tr>
+          <td class="mono"><b>${esc(v.visit_id)}</b></td>
+          <td>${esc(v.customer_name)}</td>
+          <td>${esc(v.zone)}</td>
+          <td>${esc(v.appliance_type)}</td>
+          <td class="mono">${esc(v.requested_slot_code)}</td>
+          <td>${pill(v.status)}</td>
+          <td>${v.needs_human_review ? pill('P2_UNCLEAR', 'YES') : pill('CANCELLED', 'No')}</td>
+        </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No visits loaded.</td></tr>';
+
+      document.getElementById('tbl-waitlist').innerHTML = s.waitlist.map(w => `
+        <tr>
+          <td class="mono">#${esc(w.priority_rank)}</td>
+          <td class="mono"><b>${esc(w.waitlist_id)}</b></td>
+          <td>${esc(w.customer_name)}</td>
+          <td>${esc(w.zone)}</td>
+          <td>${esc(w.appliance_type)}</td>
+          <td class="mono">${esc(w.preferred_slot_code)}</td>
+          <td>${pill(w.status)}</td>
+          <td class="mono">${esc(w.promoted_visit_id || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">No waitlist entries.</td></tr>';
+    } catch (e) {
+      toast(`Failed to load dashboard state: ${e.message}`, 'err');
+    }
+  }
+
   async function runCampaign() {
     const d = await request('/api/campaign/run');
     if (!d) return;
@@ -337,7 +777,11 @@
         dtmf_sequence: document.getElementById('sim-dtmf').value.split(',').map(x => x.trim()),
         customer_reply: document.getElementById('sim-reply').value
       };
-      const res = await fetch('/api/simulate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
       if (!res.ok) throw new Error(`Server returned ${res.status}`);
       const d = await res.json();
       renderResult(d);
@@ -354,12 +798,15 @@
     if (!d) return;
     document.getElementById('tc-card').style.display = 'block';
     document.getElementById('tc-badge').textContent = `${d.passed} of ${d.total} passed`;
+    document.getElementById('tc-badge').className = `badge ${d.passed === d.total ? 'ok' : 'err'}`;
     document.getElementById('tbl-tc').innerHTML = [...d.results]
       .sort((a, b) => a.passed - b.passed)
       .map(r => `<tr class="${r.passed ? '' : 'failed'}">
-        <td>${esc(r.case)}</td><td>${esc(r.title)}</td>
-        <td>${pill(r.passed ? 'PASS' : 'P0_SAFETY', r.passed ? 'Pass' : 'Fail')}</td>
-        <td>${esc(r.final_status)}</td><td>${esc(r.handoff_priority || 'auto')}</td>
+        <td class="mono">${esc(r.case)}</td>
+        <td>${esc(r.title)}</td>
+        <td>${pill(r.passed ? 'PASS' : 'FAIL', r.passed ? 'Pass' : 'Fail')}</td>
+        <td class="mono">${esc(r.final_status)}</td>
+        <td>${r.handoff_priority ? pill(r.handoff_priority) : '<span style="color:var(--muted);">auto</span>'}</td>
         <td>${esc(r.db_verification)}</td></tr>`).join('');
     toast(`Test run finished: ${d.passed} of ${d.total} passed`, d.passed === d.total ? 'ok' : 'err');
   }
@@ -373,6 +820,7 @@
     const d = await request('/api/traces/run');
     if (d) toast(`Traces saved. Success: ${d.successful_summary.final_status}. Failure: ${d.failed_summary.error_type}`);
   }
+
   loadState();
 </script>
 </body>

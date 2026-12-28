@@ -2,241 +2,451 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>One-Page Integration Design — HomeCare Voice AI Repair Agent</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeCare Voice AI — One-Page Integration Design</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    @page { size: A4 landscape; margin: 10mm; }
+    /* ── HomeCare Unified Design System (matches Dashboard & Flow Diagram) ── */
+    @page { size: A4 landscape; margin: 9mm; }
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #172033;
+      --surface-inset: #060b16;
+      --border: #243247;
+      --border-subtle: #1b273b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.38);
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --ok-border: rgba(16, 185, 129, 0.38);
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
     * { box-sizing: border-box; }
-    html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    html {
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
     body {
-      margin: 0; padding: 20px 24px;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f1f5f9; color: #0f172a; font-size: 12.5px; line-height: 1.45;
+      margin: 0;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(900px 420px at 90% -80px, rgba(56, 189, 248, 0.12), transparent 65%),
+        radial-gradient(700px 380px at 10% -60px, rgba(167, 139, 250, 0.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: clip;
+      min-height: 100vh;
     }
-    .page {
-      max-width: 1240px; margin: 0 auto; background: #fff;
-      border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px 22px;
-      box-shadow: 0 8px 28px rgba(15,23,42,0.08);
+    code, .mono { font-family: var(--font-mono); }
+
+    /* ── Shared Sticky Topbar ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-    .hdr h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.025em; }
-    .hdr .meta { font-size: 11px; color: #475569; text-align: right; }
-    .print-btn { float: right; margin-left: 10px; padding: 5px 11px; font-family: inherit; font-size: 11px; border: 1px solid #0284c7; background: #e0f2fe; color: #0369a1; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    @media print { .print-btn { display: none; } body { background: #fff; padding: 0; font-size: 10.5px; line-height: 1.32; } .page { border: none; box-shadow: none; padding: 0; } table { font-size: 9.5px; } }
-    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.18));
+      border: 1px solid var(--accent-border);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.2; margin-top: 2px; }
+    .nav-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .nav {
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .nav a {
+      padding: 6px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+      color: var(--muted); text-decoration: none; transition: color 0.15s, background 0.15s;
+    }
+    .nav a:hover { color: var(--text); background: var(--surface-2); }
+    .nav a.active { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-border); }
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px; border-radius: var(--radius-sm); border: 1px solid transparent;
+      background: var(--accent); color: #062133; font-family: inherit;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:focus-visible, .nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ── Main Page Layout ── */
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .hero {
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px;
+    }
+    .hero h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .hero-meta { display: flex; gap: 7px; flex-wrap: wrap; }
+    .badge {
+      font-family: var(--font-mono); font-size: 0.71rem; font-weight: 500;
+      padding: 4px 9px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap;
+    }
+    .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+
+    .diag-wrap {
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .diag-wrap svg { display: block; width: 100%; height: auto; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
     .span-2 { grid-column: span 2; }
-    .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #fbfdff; }
-    .box h2 { margin: 0 0 7px; font-size: 11.5px; font-weight: 700; color: #0369a1; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { text-align: left; padding: 4.5px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-    th { background: #f1f5f9; color: #334155; font-weight: 600; font-size: 10.5px; }
-    code { font-family: 'JetBrains Mono', Consolas, monospace; background: #f1f5f9; padding: 1.5px 4px; border-radius: 4px; font-size: 10px; color: #0f172a; }
-    .diag-wrap { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; background: #0f172a; }
-    .foot { margin-top: 10px; display: flex; justify-content: space-between; font-size: 10.5px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 8px; }
-  </style>
-  <style>
-    h2 { font-size:13px; margin:0 0 8px; padding-bottom:5px; border-bottom:2px solid #2563eb; }
+    @media (max-width: 1060px) { .grid { grid-template-columns: minmax(0, 1fr); } .span-2 { grid-column: span 1; } }
 
-    table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:10px; line-height:1.45; }
-    th, td { padding:6px 8px; text-align:left; vertical-align:top; overflow-wrap:anywhere;
-             border-bottom:1px solid rgba(127,140,160,.3); }
-    th { background:rgba(37,99,235,.14); font-weight:700; }
-    th:first-child { width:21%; }
-    th:nth-child(2) { width:22%; }
-    tbody tr:nth-child(even) { background:rgba(127,140,160,.08); }
-    td:first-child { border-left:3px solid #2563eb; }
-
-    code { font-size:.92em; padding:0 3px; border-radius:3px; background:rgba(127,140,160,.18); }
-
-    .box ul { line-height:1.55; }
-    .box li { margin-bottom:4px; }
-    .box li::marker { color:#2563eb; }
-
-    .foot { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px; line-height:1.5; }
-    .foot > span { padding-top:6px; border-top:2px solid rgba(37,99,235,.5); }
-
-    @media screen and (max-width:700px) {
-      table { display:block; overflow-x:auto; table-layout:auto; }
-      td { min-width:150px; }
-      .foot { grid-template-columns:1fr; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 17px;
+      min-width: 0;
     }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 8px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .card h2 {
+      margin: 0; font-size: 0.88rem; font-weight: 700;
+      letter-spacing: -0.01em; color: var(--text);
+    }
+    .sec-num {
+      font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+      color: var(--accent); background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 7px; border-radius: 5px;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.77rem; line-height: 1.45; }
+    th, td {
+      padding: 7px 8px; text-align: left; vertical-align: top;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: rgba(23, 32, 51, 0.75); color: var(--muted);
+      font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.04); }
+    code {
+      font-size: 0.9em; padding: 1px 4px; border-radius: 4px;
+      background: var(--surface-inset); border: 1px solid var(--border-subtle); color: #7dd3fc;
+    }
+    .note {
+      margin-top: 9px; padding: 8px 10px; border-radius: var(--radius-sm);
+      background: var(--surface-inset); border: 1px solid var(--border-subtle);
+      font-size: 0.74rem; color: var(--muted);
+    }
+    .note b { color: var(--text-secondary); }
+
+    .slo-list { margin: 0; padding-left: 16px; font-size: 0.79rem; color: var(--text-secondary); line-height: 1.55; }
+    .slo-list li { margin-bottom: 7px; }
+    .slo-list li::marker { color: var(--accent); }
+    .slo-list b { color: var(--text); }
+
+    .foot-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+      margin-top: 16px;
+    }
+    @media (max-width: 780px) { .foot-grid { grid-template-columns: 1fr; } }
+    .foot-card {
+      padding: 11px 14px; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      font-size: 0.78rem; color: var(--text-secondary);
+    }
+    .foot-card b { color: var(--text); }
+
+    /* ── Clean Ink-Friendly Print Override (1-Page A4 Landscape PDF) ── */
     @media print {
-      * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-      tr, .box li { break-inside:avoid; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html { font-size: 10px; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .topbar { display: none !important; }
+      .container { max-width: none; padding: 0; }
+      .hero { border-bottom: 2px solid #0f172a; margin-bottom: 8px; padding-bottom: 6px; }
+      .kicker { color: #0369a1; }
+      .hero p, .note, .foot-card, .slo-list { color: #334155 !important; }
+      .badge { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+      .diag-wrap { padding: 6px; margin-bottom: 8px; border-color: #cbd5e1; }
+      .grid { gap: 8px; }
+      .card { background: #fbfdff !important; border-color: #cbd5e1 !important; padding: 8px 10px; border-radius: 7px; }
+      .card-head { margin-bottom: 6px; padding-bottom: 4px; border-bottom-color: #e2e8f0; }
+      .card h2, .slo-list b, .note b, .foot-card b { color: #0f172a !important; }
+      .sec-num { background: #e0f2fe !important; border-color: #7dd3fc !important; color: #0369a1 !important; }
+      table { font-size: 8.6px; line-height: 1.32; }
+      th { background: #f1f5f9 !important; color: #334155 !important; padding: 3.5px 5px; }
+      td { padding: 3.5px 5px; border-bottom-color: #e2e8f0 !important; color: #0f172a !important; }
+      code { background: #f1f5f9 !important; border-color: #e2e8f0 !important; color: #0f172a !important; }
+      .note { background: #f8fafc !important; border-color: #e2e8f0 !important; font-size: 8px; margin-top: 5px; padding: 5px 7px; }
+      .slo-list { font-size: 8.6px; }
+      .slo-list li { margin-bottom: 4px; break-inside: avoid; }
+      tr { break-inside: avoid; }
+      .foot-grid { margin-top: 8px; gap: 8px; }
+      .foot-card { background: #f8fafc !important; border-color: #cbd5e1 !important; border-left-color: #0284c7 !important; font-size: 8.2px; padding: 6px 9px; }
     }
   </style>
 </head>
 <body>
-<div class="page">
-  <div class="hdr">
-    <div>
-      <h1>One-Page Integration Design: Voice AI Repair Agent → Existing Booking Platform</h1>
-      <div style="font-size:10.5px;color:#475569;">No-code architecture blueprint covering REST APIs, webhooks, PostgreSQL/MongoDB storage, failure handling &amp; compliance</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">HomeCare Voice AI</span>
+          <span class="brand-sub" style="display:block;">LangGraph • LangChain • Grounded RAG • PostgreSQL + MongoDB</span>
+        </span>
+      </a>
+
+      <div class="nav-group">
+        <nav class="nav" aria-label="Primary">
+          <a href="/">Live Dashboard</a>
+          <a href="/docs/integration" class="active">Integration Design</a>
+          <a href="/docs/flow">Flow Diagram</a>
+        </nav>
+        <button class="btn" onclick="window.print()">Print / Save PDF</button>
+      </div>
     </div>
-    <div class="meta">
-      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
-      <b>HomeCare Appliances</b> • v1.0<br/>
-      Target: 10–10,000 daily visits • India (HI / EN)
-    </div>
-  </div>
+  </header>
 
-  <!-- SVG Architecture Diagram -->
-  <div class="diag-wrap">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 215" width="100%" font-family="Segoe UI, Arial, sans-serif">
-      <defs>
-        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/></marker>
-        <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#10b981"/></marker>
-        <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#f59e0b"/></marker>
-      </defs>
-      <!-- Booking Platform -->
-      <rect x="14" y="54" width="155" height="106" rx="8" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/>
-      <text x="91" y="78" fill="#93c5fd" font-size="11.5" font-weight="700" text-anchor="middle">Booking Platform</text>
-      <text x="91" y="96" fill="#cbd5e1" font-size="9.5" text-anchor="middle">CRM • Tech Calendar</text>
-      <text x="91" y="111" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Waitlist • Billing</text>
-      <text x="91" y="129" fill="#94a3b8" font-size="9" text-anchor="middle">Daily T-1 Cron (6 PM IST)</text>
-      <text x="91" y="144" fill="#94a3b8" font-size="9" text-anchor="middle">+ Event Outbox</text>
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="kicker">Task 4 • No-Code Architecture Blueprint</div>
+        <h1>One-Page Integration Design: Voice AI → Existing Booking Platform</h1>
+        <p>REST APIs, HMAC-signed telephony webhooks, PostgreSQL/MongoDB schema boundaries, failure recovery &amp; TRAI/DND compliance.</p>
+      </div>
+      <div class="hero-meta">
+        <span class="badge">v1.0</span>
+        <span class="badge ok">10–10,000 visits/day</span>
+        <span class="badge">India (HI / EN)</span>
+      </div>
+    </section>
 
-      <!-- API Gateway + Queue -->
-      <rect x="206" y="54" width="155" height="106" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
-      <text x="283" y="78" fill="#38bdf8" font-size="11.5" font-weight="700" text-anchor="middle">API Gateway &amp; Queue</text>
-      <text x="283" y="96" fill="#cbd5e1" font-size="9.5" text-anchor="middle">mTLS / JWT • Rate Limit</text>
-      <text x="283" y="111" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Idempotency-Key Dedup</text>
-      <text x="283" y="129" fill="#fbbf24" font-size="9" text-anchor="middle">SQS / Redis Call Queue</text>
-      <text x="283" y="144" fill="#fca5a5" font-size="9" text-anchor="middle">+ Dead-Letter Queue (DLQ)</text>
+    <div class="diag-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 215" width="100%" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/></marker>
+          <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#10b981"/></marker>
+          <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#f59e0b"/></marker>
+        </defs>
+        <rect x="14" y="54" width="155" height="106" rx="10" fill="#111827" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="91" y="78" fill="#7dd3fc" font-size="11.5" font-weight="700" text-anchor="middle">Booking Platform</text>
+        <text x="91" y="96" fill="#cbd5e1" font-size="9.5" text-anchor="middle">CRM • Tech Calendar</text>
+        <text x="91" y="111" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Waitlist • Billing</text>
+        <text x="91" y="129" fill="#94a3b8" font-size="9" text-anchor="middle">Daily T-1 Cron (6 PM IST)</text>
+        <text x="91" y="144" fill="#94a3b8" font-size="9" text-anchor="middle">+ Event Outbox</text>
 
-      <!-- Voice AI Service -->
-      <rect x="400" y="20" width="235" height="174" rx="8" fill="#0f2942" stroke="#a78bfa" stroke-width="2"/>
-      <text x="517" y="42" fill="#c4b5fd" font-size="12" font-weight="700" text-anchor="middle">Voice AI Orchestrator (LangGraph)</text>
-      <rect x="415" y="54" width="96" height="36" rx="5" fill="#1e1b4b" stroke="#818cf8"/><text x="463" y="76" fill="#e0e7ff" font-size="9.5" text-anchor="middle">Calling Agent</text>
-      <rect x="524" y="54" width="96" height="36" rx="5" fill="#1e1b4b" stroke="#818cf8"/><text x="572" y="76" fill="#e0e7ff" font-size="9.5" text-anchor="middle">Detail Agent (LLM)</text>
-      <rect x="415" y="100" width="96" height="36" rx="5" fill="#0d3331" stroke="#2dd4bf"/><text x="463" y="122" fill="#ccfbf1" font-size="9.5" text-anchor="middle">RAG FAQ / Prices</text>
-      <rect x="524" y="100" width="96" height="36" rx="5" fill="#064e3b" stroke="#10b981"/><text x="572" y="122" fill="#d1fae5" font-size="9.5" text-anchor="middle">Decision Agent</text>
-      <rect x="415" y="146" width="205" height="34" rx="5" fill="#450a0a" stroke="#ef4444"/><text x="517" y="167" fill="#fecaca" font-size="9.5" font-weight="700" text-anchor="middle">Safety / DND Backstop • Human Handoff</text>
+        <rect x="206" y="54" width="155" height="106" rx="10" fill="#111827" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="283" y="78" fill="#38bdf8" font-size="11.5" font-weight="700" text-anchor="middle">API Gateway &amp; Queue</text>
+        <text x="283" y="96" fill="#cbd5e1" font-size="9.5" text-anchor="middle">mTLS / JWT • Rate Limit</text>
+        <text x="283" y="111" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Idempotency-Key Dedup</text>
+        <text x="283" y="129" fill="#fbbf24" font-size="9" text-anchor="middle">SQS / Redis Call Queue</text>
+        <text x="283" y="144" fill="#f87171" font-size="9" text-anchor="middle">+ Dead-Letter Queue (DLQ)</text>
 
-      <!-- Telephony -->
-      <rect x="676" y="18" width="160" height="82" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.8"/>
-      <text x="756" y="40" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">Telephony (Twilio / Exotel)</text>
-      <text x="756" y="57" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Outbound SIP • DTMF</text>
-      <text x="756" y="72" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Streaming STT / TTS (HI+EN)</text>
-      <text x="756" y="87" fill="#94a3b8" font-size="8.8" text-anchor="middle">Signed Webhooks (HMAC)</text>
+        <rect x="400" y="20" width="235" height="174" rx="10" fill="#0f2942" stroke="#a78bfa" stroke-width="1.8"/>
+        <text x="517" y="42" fill="#c4b5fd" font-size="12" font-weight="700" text-anchor="middle">Voice AI Orchestrator (LangGraph)</text>
+        <rect x="415" y="54" width="96" height="36" rx="6" fill="#172033" stroke="#818cf8"/><text x="463" y="76" fill="#e0e7ff" font-size="9.5" font-weight="600" text-anchor="middle">Calling Agent</text>
+        <rect x="524" y="54" width="96" height="36" rx="6" fill="#172033" stroke="#818cf8"/><text x="572" y="76" fill="#e0e7ff" font-size="9.5" font-weight="600" text-anchor="middle">Detail Agent</text>
+        <rect x="415" y="100" width="96" height="36" rx="6" fill="#0d3331" stroke="#2dd4bf"/><text x="463" y="122" fill="#ccfbf1" font-size="9.5" font-weight="600" text-anchor="middle">RAG FAQ / Prices</text>
+        <rect x="524" y="100" width="96" height="36" rx="6" fill="#064e3b" stroke="#10b981"/><text x="572" y="122" fill="#d1fae5" font-size="9.5" font-weight="600" text-anchor="middle">Decision Agent</text>
+        <rect x="415" y="146" width="205" height="34" rx="6" fill="#450a0a" stroke="#ef4444"/><text x="517" y="167" fill="#fecaca" font-size="9.5" font-weight="700" text-anchor="middle">Safety / DND Backstop • Human Handoff</text>
 
-      <!-- Human Agent Desk -->
-      <rect x="676" y="114" width="160" height="82" rx="8" fill="#3b0714" stroke="#ef4444" stroke-width="1.8"/>
-      <text x="756" y="136" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">Human Support Desk</text>
-      <text x="756" y="153" fill="#fecaca" font-size="9.3" text-anchor="middle">P0 Safety Alert (&lt;60s SLA)</text>
-      <text x="756" y="168" fill="#fde68a" font-size="9.3" text-anchor="middle">P2 FAQ Gap / Unclear Slot</text>
-      <text x="756" y="183" fill="#cbd5e1" font-size="9.3" text-anchor="middle">P3 Wrong Key / No Answer</text>
+        <rect x="676" y="18" width="160" height="82" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="1.6"/>
+        <text x="756" y="40" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">Telephony (Twilio / Exotel)</text>
+        <text x="756" y="57" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Outbound SIP • DTMF</text>
+        <text x="756" y="72" fill="#cbd5e1" font-size="9.3" text-anchor="middle">Streaming STT / TTS (HI+EN)</text>
+        <text x="756" y="87" fill="#94a3b8" font-size="8.8" text-anchor="middle">Signed Webhooks (HMAC)</text>
 
-      <!-- Databases & LangSmith -->
-      <rect x="876" y="18" width="132" height="82" rx="8" fill="#0f2922" stroke="#10b981" stroke-width="1.8"/>
-      <text x="942" y="40" fill="#6ee7b7" font-size="11" font-weight="700" text-anchor="middle">PostgreSQL</text>
-      <text x="942" y="57" fill="#cbd5e1" font-size="9" text-anchor="middle">Bookings • DND • Slots</text>
-      <text x="942" y="72" fill="#a7f3d0" font-size="9" text-anchor="middle">UNIQUE(tech,date,slot)</text>
-      <text x="942" y="87" fill="#94a3b8" font-size="8.6" text-anchor="middle">Outbox + Call Responses</text>
+        <rect x="676" y="114" width="160" height="82" rx="10" fill="#2a1218" stroke="#ef4444" stroke-width="1.6"/>
+        <text x="756" y="136" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">Human Support Desk</text>
+        <text x="756" y="153" fill="#fecaca" font-size="9.3" text-anchor="middle">P0 Safety Alert (&lt;60s SLA)</text>
+        <text x="756" y="168" fill="#fde68a" font-size="9.3" text-anchor="middle">P2 FAQ Gap / Unclear Slot</text>
+        <text x="756" y="183" fill="#cbd5e1" font-size="9.3" text-anchor="middle">P3 Wrong Key / No Answer</text>
 
-      <rect x="876" y="114" width="132" height="82" rx="8" fill="#1b263b" stroke="#2dd4bf" stroke-width="1.8"/>
-      <text x="942" y="136" fill="#5eead4" font-size="11" font-weight="700" text-anchor="middle">MongoDB</text>
-      <text x="942" y="153" fill="#cbd5e1" font-size="9" text-anchor="middle">Call Transcripts</text>
-      <text x="942" y="168" fill="#cbd5e1" font-size="9" text-anchor="middle">Extracted JSON + RAG</text>
-      <text x="942" y="183" fill="#94a3b8" font-size="8.6" text-anchor="middle">Agent Decision Logs</text>
+        <rect x="876" y="18" width="132" height="82" rx="10" fill="#0d261f" stroke="#10b981" stroke-width="1.6"/>
+        <text x="942" y="40" fill="#34d399" font-size="11" font-weight="700" text-anchor="middle">PostgreSQL</text>
+        <text x="942" y="57" fill="#cbd5e1" font-size="9" text-anchor="middle">Bookings • DND • Slots</text>
+        <text x="942" y="72" fill="#a7f3d0" font-size="9" text-anchor="middle">UNIQUE(tech,date,slot)</text>
+        <text x="942" y="87" fill="#94a3b8" font-size="8.6" text-anchor="middle">Outbox + Call Responses</text>
 
-      <rect x="1028" y="54" width="118" height="106" rx="8" fill="#2e1065" stroke="#a78bfa" stroke-width="1.8"/>
-      <text x="1087" y="82" fill="#ddd6fe" font-size="11" font-weight="700" text-anchor="middle">Observability</text>
-      <text x="1087" y="101" fill="#e9d5ff" font-size="9.3" text-anchor="middle">LangSmith Traces</text>
-      <text x="1087" y="117" fill="#cbd5e1" font-size="9" text-anchor="middle">Prometheus Metrics</text>
-      <text x="1087" y="133" fill="#cbd5e1" font-size="9" text-anchor="middle">PagerDuty (P0/DLQ)</text>
-      <text x="1087" y="149" fill="#94a3b8" font-size="8.6" text-anchor="middle">PII Redacted Logs</text>
+        <rect x="876" y="114" width="132" height="82" rx="10" fill="#132234" stroke="#2dd4bf" stroke-width="1.6"/>
+        <text x="942" y="136" fill="#5eead4" font-size="11" font-weight="700" text-anchor="middle">MongoDB</text>
+        <text x="942" y="153" fill="#cbd5e1" font-size="9" text-anchor="middle">Call Transcripts</text>
+        <text x="942" y="168" fill="#cbd5e1" font-size="9" text-anchor="middle">Extracted JSON + RAG</text>
+        <text x="942" y="183" fill="#94a3b8" font-size="8.6" text-anchor="middle">Agent Decision Logs</text>
 
-      <!-- Arrows -->
-      <line x1="169" y1="95" x2="204" y2="95" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a)"/>
-      <line x1="204" y1="126" x2="169" y2="126" stroke="#10b981" stroke-width="1.8" marker-end="url(#g)"/>
-      <line x1="361" y1="107" x2="398" y2="107" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a)"/>
-      <line x1="635" y1="62" x2="674" y2="62" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#r)"/>
-      <line x1="674" y1="80" x2="635" y2="80" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#a)"/>
-      <line x1="635" y1="162" x2="674" y2="162" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#r)"/>
-      <line x1="836" y1="59" x2="874" y2="59" stroke="#10b981" stroke-width="1.6" marker-end="url(#g)"/>
-      <line x1="836" y1="155" x2="874" y2="155" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#a)"/>
-      <line x1="1008" y1="107" x2="1026" y2="107" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#a)"/>
-      <text x="187" y="88" fill="#7dd3fc" font-size="8" text-anchor="middle">REST</text>
-      <text x="187" y="138" fill="#6ee7b7" font-size="8" text-anchor="middle">Sync</text>
-    </svg>
-  </div>
+        <rect x="1028" y="54" width="118" height="106" rx="10" fill="#231742" stroke="#a78bfa" stroke-width="1.6"/>
+        <text x="1087" y="82" fill="#c4b5fd" font-size="11" font-weight="700" text-anchor="middle">Observability</text>
+        <text x="1087" y="101" fill="#e9d5ff" font-size="9.3" text-anchor="middle">LangSmith Traces</text>
+        <text x="1087" y="117" fill="#cbd5e1" font-size="9" text-anchor="middle">Prometheus Metrics</text>
+        <text x="1087" y="133" fill="#cbd5e1" font-size="9" text-anchor="middle">PagerDuty (P0/DLQ)</text>
+        <text x="1087" y="149" fill="#94a3b8" font-size="8.6" text-anchor="middle">PII Redacted Logs</text>
 
-  <!-- 3-Column Spec Grid -->
-  <div class="grid">
-    <div class="box">
-      <h2>1. REST APIs (Platform ↔ Voice AI)</h2>
-      <table>
-        <thead><tr><th>Method &amp; Endpoint</th><th>Purpose &amp; Contract</th></tr></thead>
-        <tbody>
-          <tr><td><code>POST /v1/campaigns/confirm</code></td><td>Enqueue T-1 batch (10 visits + waitlist). Requires <code>Idempotency-Key</code>. Returns <code>202 Accepted</code>.</td></tr>
-          <tr><td><code>GET /v1/schedules/{date}</code></td><td>Returns locked schedule by technician from PostgreSQL <code>final_schedule</code>.</td></tr>
-          <tr><td><code>POST /v1/slots/lock</code></td><td>Atomic slot reservation (<code>409 Conflict</code> on UNIQUE collision, returns open alternatives).</td></tr>
-          <tr><td><code>POST /v1/handoffs/{id}/resolve</code></td><td>Human agent updates P0/P2/P3 ticket → syncs back to booking platform &amp; SMS.</td></tr>
-          <tr><td><code>PUT /v1/customers/{id}/dnd</code></td><td>Global DND opt-out sync (irreversible until customer re-opts in via OTP).</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="box">
-      <h2>2. Webhooks (Telephony → Voice AI)</h2>
-      <table>
-        <thead><tr><th>Webhook Event</th><th>Action &amp; Security</th></tr></thead>
-        <tbody>
-          <tr><td><code>POST /wh/telephony/call-status</code></td><td><code>initiated / ringing / no-answer / busy / failed</code> → retry scheduler or release slot at cutoff.</td></tr>
-          <tr><td><code>POST /wh/telephony/dtmf</code></td><td>Digits <code>1/2/3/7</code> → idempotent write to <code>call_responses</code>; returns TwiML/Exotel next prompt.</td></tr>
-          <tr><td><code>POST /wh/telephony/transcript</code></td><td>Hindi/English STT final text → triggers <code>detail_agent</code> + safety/DND backstop.</td></tr>
-          <tr><td><code>POST /wh/booking/visit-cancelled</code></td><td>External app cancel → immediately promotes matching waitlist entry into freed slot.</td></tr>
-        </tbody>
-      </table>
-      <div style="margin-top:4px;font-size:9px;color:#475569;"><b>Security:</b> Verify <code>X-Signature</code> (HMAC-SHA256) + 5-min timestamp skew check + store <code>event_id</code> for replay-safe dedup.</div>
+        <line x1="169" y1="95" x2="204" y2="95" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a)"/>
+        <line x1="204" y1="126" x2="169" y2="126" stroke="#10b981" stroke-width="1.8" marker-end="url(#g)"/>
+        <line x1="361" y1="107" x2="398" y2="107" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a)"/>
+        <line x1="635" y1="62" x2="674" y2="62" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#r)"/>
+        <line x1="674" y1="80" x2="635" y2="80" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#a)"/>
+        <line x1="635" y1="162" x2="674" y2="162" stroke="#f59e0b" stroke-width="1.8" marker-end="url(#r)"/>
+        <line x1="836" y1="59" x2="874" y2="59" stroke="#10b981" stroke-width="1.6" marker-end="url(#g)"/>
+        <line x1="836" y1="155" x2="874" y2="155" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#a)"/>
+        <line x1="1008" y1="107" x2="1026" y2="107" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#a)"/>
+        <text x="187" y="88" fill="#7dd3fc" font-size="8" font-weight="600" text-anchor="middle">REST</text>
+        <text x="187" y="138" fill="#6ee7b7" font-size="8" font-weight="600" text-anchor="middle">Sync</text>
+      </svg>
     </div>
 
-    <div class="box">
-      <h2>3. Database Tables &amp; Partitioning</h2>
-      <table>
-        <thead><tr><th>Store</th><th>Table / Collection &amp; Role</th></tr></thead>
-        <tbody>
-          <tr><td><b>PostgreSQL</b></td><td><code>customers</code> (<code>dnd_opt_out</code>), <code>technicians</code> (<code>skills_json</code>, zone), <code>time_slots</code>, <code>visits</code>, <code>waitlist</code> (rank), <code>call_responses</code> (unique <code>idempotency_key</code>), <code>final_schedule</code> (<b>UNIQUE</b> <code>tech+date+slot</code>), <code>event_outbox</code>.</td></tr>
-          <tr><td><b>MongoDB</b></td><td><code>call_sessions</code> (variable-shape transcript turns, <code>extracted_json</code>, <code>rag_interactions</code>, <code>agent_logs</code>, <code>routed_to_human</code> index). TTL policy on raw audio URLs.</td></tr>
-        </tbody>
-      </table>
-      <div style="margin-top:4px;font-size:9px;color:#475569;"><b>Why dual-DB?</b> ACID slot locks &amp; JOINs belong in Postgres; evolving nested transcripts &amp; LLM logs belong in Mongo.</div>
+    <div class="grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>REST APIs (Platform ↔ Voice AI)</h2>
+          <span class="sec-num">01</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method &amp; Endpoint</th><th>Purpose &amp; Contract</th></tr></thead>
+            <tbody>
+              <tr><td><code>POST /v1/campaigns/confirm</code></td><td>Enqueue T-1 batch (10 visits + waitlist). Requires <code>Idempotency-Key</code>. Returns <code>202 Accepted</code>.</td></tr>
+              <tr><td><code>GET /v1/schedules/{date}</code></td><td>Returns locked schedule by technician from PostgreSQL <code>final_schedule</code>.</td></tr>
+              <tr><td><code>POST /v1/slots/lock</code></td><td>Atomic slot reservation (<code>409 Conflict</code> on UNIQUE collision, returns open alternatives).</td></tr>
+              <tr><td><code>POST /v1/handoffs/{id}/resolve</code></td><td>Human agent updates P0/P2/P3 ticket → syncs back to booking platform &amp; SMS.</td></tr>
+              <tr><td><code>PUT /v1/customers/{id}/dnd</code></td><td>Global DND opt-out sync (irreversible until customer re-opts in via OTP).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Webhooks (Telephony → Voice AI)</h2>
+          <span class="sec-num">02</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Webhook Event</th><th>Action &amp; Security</th></tr></thead>
+            <tbody>
+              <tr><td><code>POST /wh/telephony/call-status</code></td><td><code>initiated / ringing / no-answer / busy / failed</code> → retry scheduler or release slot at cutoff.</td></tr>
+              <tr><td><code>POST /wh/telephony/dtmf</code></td><td>Digits <code>1/2/3/7</code> → idempotent write to <code>call_responses</code>; returns TwiML/Exotel next prompt.</td></tr>
+              <tr><td><code>POST /wh/telephony/transcript</code></td><td>Hindi/English STT final text → triggers <code>detail_agent</code> + safety/DND backstop.</td></tr>
+              <tr><td><code>POST /wh/booking/visit-cancelled</code></td><td>External app cancel → immediately promotes matching waitlist entry into freed slot.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><b>Security:</b> Verify <code>X-Signature</code> (HMAC-SHA256) + 5-min timestamp skew check + store <code>event_id</code> for replay-safe dedup.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Database Tables &amp; Partitioning</h2>
+          <span class="sec-num">03</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Store</th><th>Table / Collection &amp; Role</th></tr></thead>
+            <tbody>
+              <tr><td><b>PostgreSQL</b></td><td><code>customers</code> (<code>dnd_opt_out</code>), <code>technicians</code> (<code>skills_json</code>, zone), <code>time_slots</code>, <code>visits</code>, <code>waitlist</code> (rank), <code>call_responses</code> (unique <code>idempotency_key</code>), <code>final_schedule</code> (<b>UNIQUE</b> <code>tech+date+slot</code>), <code>event_outbox</code>.</td></tr>
+              <tr><td><b>MongoDB</b></td><td><code>call_sessions</code> (variable-shape transcript turns, <code>extracted_json</code>, <code>rag_interactions</code>, <code>agent_logs</code>, <code>routed_to_human</code> index). TTL policy on raw audio URLs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><b>Why dual-DB?</b> ACID slot locks &amp; JOINs belong in Postgres; evolving nested transcripts &amp; LLM logs belong in Mongo.</div>
+      </section>
+
+      <section class="card span-2">
+        <div class="card-head">
+          <h2>Failure Handling, Reliability &amp; Guardrail Matrix</h2>
+          <span class="sec-num">04</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Failure Mode</th><th>Detection</th><th>Automated Recovery</th><th>Fallback / Escalation</th></tr></thead>
+            <tbody>
+              <tr><td><b>Double-booking race</b> (2 calls grab same slot)</td><td>PostgreSQL <code>23505 UniqueViolation</code> on <code>uq_technician_date_slot</code></td><td>Tx rollback → re-query open slots matching skill+zone → retry once.</td><td>Offer open alternatives &amp; route <code>P3_SLOT_CONFLICT</code> to human desk.</td></tr>
+              <tr><td><b>Telephony timeout / 5xx / no answer</b></td><td><code>call-status</code> webhook / 30s timeout</td><td>Retry with backoff (15m, 45m), max 2 attempts inside 9 AM–8 PM IST window.</td><td>Send WhatsApp/SMS confirm link; release slot at cutoff &amp; alert coordinator.</td></tr>
+              <tr><td><b>LLM outage / malformed JSON</b></td><td>Timeout (&gt;2s) or Pydantic <code>ValidationError</code></td><td>1 retry with fallback LLM → deterministic Hindi/EN guardrail extractor.</td><td>Circuit breaker opens (30s) → pure IVR DTMF + human callback queue.</td></tr>
+              <tr><td><b>Duplicate / out-of-order webhook</b></td><td>Unique <code>idempotency_key</code> / state version check</td><td>Ignore duplicate (<code>200 OK</code>); reject stale transition older than latest event.</td><td>Log discrepancy to LangSmith + dead-letter audit stream.</td></tr>
+              <tr><td><b>RAG unknown repair cost / low score</b></td><td>Cosine &lt; 0.22 OR variable repair-quote pattern</td><td>Hard abstention — never hallucinate a rupee estimate.</td><td>Tell customer honestly + route <code>P2_FAQ_GAP</code> ticket with transcript.</td></tr>
+              <tr><td><b>Poison queue message / crash</b></td><td>Max receive count = 3 on SQS/Redis</td><td>Move payload to DLQ; worker stays healthy for remaining calls.</td><td>PagerDuty alert + manual replay button once root cause fixed.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>SLOs, Security &amp; Compliance</h2>
+          <span class="sec-num">05</span>
+        </div>
+        <ul class="slo-list">
+          <li><b>Latency budget:</b> &lt;1.2s p95 turn time (STT 300ms + LLM/RAG 550ms + TTS 250ms + DB 50ms).</li>
+          <li><b>Availability:</b> 99.9% API uptime; graceful degradation to SMS link if voice carrier drops.</li>
+          <li><b>TRAI / DND compliance:</b> Check <code>customers.dnd_opt_out</code> before EVERY dial; respect 09:00–20:00 IST calling window.</li>
+          <li><b>PII protection:</b> Mask phone/address in LangSmith tags &amp; app logs; TLS 1.3 + AES-256 at rest; 30-day audio retention.</li>
+          <li><b>Rollout safety:</b> Shadow mode → 10% canary → full rollout with LangSmith error-rate &amp; handoff-rate alerts.</li>
+        </ul>
+      </section>
     </div>
 
-    <div class="box span-2">
-      <h2>4. Failure Handling, Reliability &amp; Guardrail Matrix</h2>
-      <table>
-        <thead><tr><th>Failure Mode</th><th>Detection</th><th>Automated Recovery</th><th>Fallback / Escalation</th></tr></thead>
-        <tbody>
-          <tr><td><b>Double-booking race</b> (2 calls grab same slot)</td><td>PostgreSQL <code>23505 UniqueViolation</code> on <code>uq_technician_date_slot</code></td><td>Tx rollback → re-query open slots matching skill+zone → retry once.</td><td>Offer open alternatives &amp; route <code>P3_SLOT_CONFLICT</code> to human desk.</td></tr>
-          <tr><td><b>Telephony timeout / 5xx / no answer</b></td><td><code>call-status</code> webhook / 30s timeout</td><td>Retry with backoff (15m, 45m), max 2 attempts inside 9 AM–8 PM IST window.</td><td>Send WhatsApp/SMS confirm link; release slot at cutoff &amp; alert coordinator.</td></tr>
-          <tr><td><b>LLM outage / malformed JSON</b></td><td>Timeout (&gt;2s) or Pydantic <code>ValidationError</code></td><td>1 retry with fallback LLM → deterministic Hindi/EN guardrail extractor.</td><td>Circuit breaker opens (30s) → pure IVR DTMF + human callback queue.</td></tr>
-          <tr><td><b>Duplicate / out-of-order webhook</b></td><td>Unique <code>idempotency_key</code> / state version check</td><td>Ignore duplicate (<code>200 OK</code>); reject stale transition older than latest event.</td><td>Log discrepancy to LangSmith + dead-letter audit stream.</td></tr>
-          <tr><td><b>RAG unknown repair cost / low score</b></td><td>Cosine &lt; 0.22 OR variable repair-quote pattern</td><td>Hard abstention — never hallucinate a rupee estimate.</td><td>Tell customer honestly + route <code>P2_FAQ_GAP</code> ticket with transcript.</td></tr>
-          <tr><td><b>Poison queue message / crash</b></td><td>Max receive count = 3 on SQS/Redis</td><td>Move payload to DLQ; worker stays healthy for remaining calls.</td><td>PagerDuty alert + manual replay button once root cause fixed.</td></tr>
-        </tbody>
-      </table>
+    <div class="foot-grid">
+      <div class="foot-card"><b>Outbox Pattern:</b> Booking status &amp; outbox events commit in one Postgres transaction so the Booking Platform never drifts from Voice AI state.</div>
+      <div class="foot-card"><b>End-to-End Traceability:</b> Every call shares a single <code>session_id</code> across Twilio SID, Postgres rows, Mongo doc, and LangSmith trace URL.</div>
     </div>
-
-    <div class="box">
-      <h2>5. SLOs, Security &amp; Compliance</h2>
-      <ul style="margin:2px 0 0 14px; padding:0; font-size:9.8px;">
-        <li><b>Latency budget:</b> &lt;1.2s p95 turn time (STT 300ms + LLM/RAG 550ms + TTS 250ms + DB 50ms).</li>
-        <li><b>Availability:</b> 99.9% API uptime; graceful degradation to SMS link if voice carrier drops.</li>
-        <li><b>TRAI / DND compliance:</b> Check <code>customers.dnd_opt_out</code> before EVERY dial; respect 09:00–20:00 IST calling window.</li>
-        <li><b>PII protection:</b> Mask phone/address in LangSmith tags &amp; app logs; TLS 1.3 + AES-256 at rest; 30-day audio retention.</li>
-        <li><b>Rollout safety:</b> Shadow mode → 10% canary → full rollout with LangSmith error-rate &amp; handoff-rate alerts.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="foot">
-    <span><b>Outbox Pattern:</b> Booking status &amp; outbox events commit in one Postgres transaction so the Booking Platform never drifts from Voice AI state.</span>
-    <span><b>Traceability:</b> Every call shares a single <code>session_id</code> across Twilio SID, Postgres rows, Mongo doc, and LangSmith trace URL.</span>
-  </div>
-</div>
+  </main>
 </body>
 </html>

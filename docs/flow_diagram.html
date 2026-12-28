@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeCare Voice AI — LangGraph Flow Diagram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── HomeCare Unified Design System (matches Dashboard & Integration Design) ── */
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #172033;
+      --surface-inset: #060b16;
+      --border: #243247;
+      --border-subtle: #1b273b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.38);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { font-size: 14.5px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(900px 420px at 90% -80px, rgba(56, 189, 248, 0.12), transparent 65%),
+        radial-gradient(700px 380px at 10% -60px, rgba(167, 139, 250, 0.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: clip;
+      min-height: 100vh;
+    }
+    code, .mono { font-family: var(--font-mono); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 17, 32, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1380px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.18));
+      border: 1px solid var(--accent-border);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); line-height: 1.2; margin-top: 2px; }
+    .nav-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .nav {
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .nav a {
+      padding: 6px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+      color: var(--muted); text-decoration: none;
+    }
+    .nav a:hover { color: var(--text); background: var(--surface-2); }
+    .nav a.active { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-border); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.8rem;
+      font-weight: 600; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent-border); color: var(--accent); }
+
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .hero {
+      margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+    }
+    .kicker {
+      font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px;
+    }
+    .hero h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.025em; }
+    .hero p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .diagram-frame {
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      overflow: hidden;
+    }
+    .diagram-frame img { display: block; width: 100%; height: auto; border-radius: 6px; }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1080px) { .rules-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 15px;
+    }
+    .rule-num {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+      color: var(--accent); margin-bottom: 6px; display: block;
+    }
+    .rule-card h3 { margin: 0 0 6px; font-size: 0.86rem; font-weight: 700; color: var(--text); }
+    .rule-card p { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.48; }
+    .rule-card.danger .rule-num { color: var(--danger); }
+    .rule-card.warn .rule-num { color: var(--warn); }
+    .rule-card.ok .rule-num { color: var(--ok); }
+    code {
+      font-size: 0.9em; padding: 1px 4px; border-radius: 4px;
+      background: var(--surface-inset); border: 1px solid var(--border-subtle); color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">HomeCare Voice AI</span>
+          <span class="brand-sub" style="display:block;">LangGraph • LangChain • Grounded RAG • PostgreSQL + MongoDB</span>
+        </span>
+      </a>
+
+      <div class="nav-group">
+        <nav class="nav" aria-label="Primary">
+          <a href="/">Live Dashboard</a>
+          <a href="/docs/integration">Integration Design</a>
+          <a href="/docs/flow" class="active">Flow Diagram</a>
+        </nav>
+        <a class="btn" href="/docs/flow-diagram.svg" target="_blank">Open Raw SVG</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="kicker">Multi-Agent Orchestration</div>
+        <h1>LangGraph State Machine &amp; Routing Priorities</h1>
+        <p>Every call traverses conditional edges with deterministic safety/DND backstops and converges into MongoDB persistence.</p>
+      </div>
+    </section>
+
+    <section class="diagram-card">
+      <div class="diagram-frame">
+        <img src="/docs/flow-diagram.svg" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='flow_diagram.svg';}" alt="LangGraph Multi-Agent Flow Diagram" />
+      </div>
+    </section>
+
+    <section class="rules-grid" aria-label="Routing Priorities">
+      <article class="rule-card">
+        <span class="rule-num">PRIORITY 01 • COMPLIANCE</span>
+        <h3>DND Check Before Dial</h3>
+        <p>Opted-out profiles skip dialing permanently (<code>SKIPPED_DND</code>) so customers who said "Do not call me again" are never re-contacted.</p>
+      </article>
+      <article class="rule-card danger">
+        <span class="rule-num">PRIORITY 02 • SAFETY</span>
+        <h3>P0 Hazard Interrupt</h3>
+        <p>Burning smell, smoke, sparks, shock, or gas leak bypasses scheduling with immediate MCB power-off + 112 advice and human escalation.</p>
+      </article>
+      <article class="rule-card">
+        <span class="rule-num">PRIORITY 03 • RECONCILE</span>
+        <h3>Intent Override Guard</h3>
+        <p>Press <code>1</code> then "Actually, I will not be home" overrides confirmation to <code>CANCELLED</code> before slot lock, freeing it for waitlist.</p>
+      </article>
+      <article class="rule-card warn">
+        <span class="rule-num">PRIORITY 04 • GROUNDING</span>
+        <h3>Honest RAG Abstention</h3>
+        <p>Unlisted variable repair costs never produce guessed numbers; the agent abstains clearly and creates a <code>P2_FAQ_GAP</code> handoff.</p>
+      </article>
+      <article class="rule-card ok">
+        <span class="rule-num">PRIORITY 05 • ACID LOCK</span>
+        <h3>Zero Double-Booking</h3>
+        <p>Database constraint <code>UNIQUE (technician_id, visit_date, slot_code)</code> physically blocks concurrent double-booking races.</p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

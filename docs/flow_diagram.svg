@@ -129,17 +129,17 @@
   <path d="M915 370 L945 370 L945 288 L973 288" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrR)"/>
 
   <!-- Bottom Data + Observability Layer -->
-  <rect x="40" y="542" width="340" height="86" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <rect x="40" y="542" width="340" height="86" rx="12" fill="#111827" stroke="#243247" stroke-width="1.5"/>
   <text x="60" y="568" fill="#38bdf8" font-size="13" font-weight="700">PostgreSQL (Transactional System of Record)</text>
   <text x="60" y="588" fill="#cbd5e1" font-size="11">customers (DND) • technicians • time_slots • visits</text>
   <text x="60" y="606" fill="#cbd5e1" font-size="11">waitlist • call_responses • final_schedule (UNIQUE slot)</text>
 
-  <rect x="408" y="542" width="344" height="86" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
-  <text x="428" y="568" fill="#10b981" font-size="13" font-weight="700">MongoDB (Flexible Document Store)</text>
+  <rect x="408" y="542" width="344" height="86" rx="12" fill="#111827" stroke="#243247" stroke-width="1.5"/>
+  <text x="428" y="568" fill="#34d399" font-size="13" font-weight="700">MongoDB (Flexible Document Store)</text>
   <text x="428" y="588" fill="#cbd5e1" font-size="11">call_sessions: transcripts • extracted JSON • RAG hits</text>
   <text x="428" y="606" fill="#cbd5e1" font-size="11">agent decision logs • index: { routed_to_human: 1 }</text>
 
-  <rect x="780" y="542" width="340" height="86" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <rect x="780" y="542" width="340" height="86" rx="12" fill="#111827" stroke="#243247" stroke-width="1.5"/>
   <text x="800" y="568" fill="#a78bfa" font-size="13" font-weight="700">LangSmith Observability</text>
   <text x="800" y="588" fill="#cbd5e1" font-size="11">Full span tree: LangGraph → LangChain → RAG → DB</text>
   <text x="800" y="606" fill="#cbd5e1" font-size="11">Exports 1 successful + 1 controlled failed trace</text>

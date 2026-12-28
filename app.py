@@ -60,6 +60,12 @@ def integration_page() -> HTMLResponse:
     return HTMLResponse(html_path.read_text(encoding="utf-8"))
 
 
+@app.get("/docs/flow", response_class=HTMLResponse)
+def flow_page() -> HTMLResponse:
+    html_path = PROJECT_ROOT / "docs" / "flow_diagram.html"
+    return HTMLResponse(html_path.read_text(encoding="utf-8"))
+
+
 @app.get("/docs/flow-diagram.svg")
 def flow_svg() -> FileResponse:
     return FileResponse(PROJECT_ROOT / "docs" / "flow_diagram.svg", media_type="image/svg+xml")
