@@ -1,0 +1,30 @@
+# Core Agentic Orchestration
+langgraph>=0.3.0
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-google-genai>=2.0.0
+langsmith>=0.3.0
+
+# Optional LLM provider (if switching from Gemini to OpenAI)
+langchain-openai>=0.3.0
+
+# Validation & Config
+pydantic>=2.9.0
+python-dotenv>=1.0.0
+
+# Lightweight Hybrid RAG (no PyTorch dependency; fast cold-start on any OS)
+numpy>=2.0.0
+scikit-learn>=1.5.0
+
+# Real Database Drivers (used automatically when POSTGRES_URL / MONGO_URI are set)
+psycopg[binary]>=3.2.0
+pymongo>=4.10.0
+
+# Demo CLI & Interactive Web Dashboard
+rich>=13.9.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+
+# Testing
+pytest>=8.3.0
+httpx>=0.27.0

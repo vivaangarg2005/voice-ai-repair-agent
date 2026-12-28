@@ -1,0 +1,219 @@
+{
+  "trace_name": "successful_voice_visit_V001",
+  "trace_id": "eb17c357-8f67-4048-8df8-a4403aaa9144",
+  "langsmith_project": "voice-ai-repair-agent",
+  "langsmith_uploaded": false,
+  "status": "success",
+  "span_count": 14,
+  "metadata": {
+    "visit_id": "V001",
+    "llm_mode": "gemini:gemini-2.5-flash",
+    "final_status": "CONFIRMED",
+    "assigned_technician_id": "T1",
+    "assigned_slot_code": "MORNING_09_12",
+    "rag_answered": true,
+    "one_line_reason": "Confirmed and assigned T1 (Rajesh Kumar, South) for MORNING_09_12 (AC)."
+  },
+  "spans": [
+    {
+      "run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "parent_run_id": null,
+      "name": "SUCCESSFUL_TRACE_V001_HAPPY_PATH",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.579865+00:00",
+      "latency_ms": 1211.85,
+      "output_keys": [
+        "agent_logs",
+        "alternative_slots",
+        "appliance_type",
+        "assigned_slot_code",
+        "assigned_technician_id",
+        "assigned_technician_name",
+        "attempts_used",
+        "call_outcome",
+        "customer_id",
+        "customer_landmark_default",
+        "customer_name",
+        "customer_reply",
+        "dnd_opt_out",
+        "dtmf_intent",
+        "dtmf_sequence",
+        "extracted_json",
+        "final_customer_message",
+        "final_status",
+        "language_detected",
+        "llm_mode",
+        "next_route",
+        "one_line_reason",
+        "original_tech_id",
+        "phone",
+        "rag_escalate",
+        "rag_interactions",
+        "reported_issue",
+        "requested_slot_code",
+        "routed_to_human",
+        "session_id",
+        "transcript",
+        "visit_date",
+        "visit_id",
+        "zone"
+      ]
+    },
+    {
+      "run_id": "01a2bc75-7360-7206-9ba4-fcbe43b214f6",
+      "parent_run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "name": "calling_agent",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.584731+00:00",
+      "latency_ms": 9.39,
+      "output_keys": [
+        "agent_logs",
+        "attempts_used",
+        "call_outcome",
+        "dtmf_intent",
+        "next_route",
+        "transcript"
+      ]
+    },
+    {
+      "run_id": "01a2bc75-7369-7197-a5b3-59db2dd2e9bf",
+      "parent_run_id": "01a2bc75-7360-7206-9ba4-fcbe43b214f6",
+      "name": "_route_after_calling",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.593979+00:00",
+      "latency_ms": 0.09
+    },
+    {
+      "run_id": "01a2bc75-736a-7519-af2a-981c1ea1c0d6",
+      "parent_run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "name": "detail_agent",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.594983+00:00",
+      "latency_ms": 1133.81,
+      "output_keys": [
+        "agent_logs",
+        "extracted_json",
+        "language_detected",
+        "llm_mode",
+        "next_route",
+        "transcript"
+      ]
+    },
+    {
+      "run_id": "01a2bc75-736b-727b-8ea7-30e965322da3",
+      "parent_run_id": "01a2bc75-736a-7519-af2a-981c1ea1c0d6",
+      "name": "RunnableSequence",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.595253+00:00",
+      "latency_ms": 1131.11
+    },
+    {
+      "run_id": "01a2bc75-736c-7299-a2e7-27e5d08c3ecd",
+      "parent_run_id": "01a2bc75-736b-727b-8ea7-30e965322da3",
+      "name": "ChatPromptTemplate",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.596691+00:00",
+      "latency_ms": 0.96
+    },
+    {
+      "run_id": "01a2bc75-736f-73ac-b719-d092b4575d9f",
+      "parent_run_id": "01a2bc75-736b-727b-8ea7-30e965322da3",
+      "name": "llm_call",
+      "type": "llm",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:23.599394+00:00",
+      "latency_ms": 1124.56
+    },
+    {
+      "run_id": "01a2bc75-77d4-759d-a86d-4abb5735333b",
+      "parent_run_id": "01a2bc75-736b-727b-8ea7-30e965322da3",
+      "name": "PydanticOutputParser",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.724761+00:00",
+      "latency_ms": 1.47
+    },
+    {
+      "run_id": "01a2bc75-77d8-7615-aec5-bfa732501e4b",
+      "parent_run_id": "01a2bc75-736a-7519-af2a-981c1ea1c0d6",
+      "name": "_route_after_detail",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.728444+00:00",
+      "latency_ms": 0.17
+    },
+    {
+      "run_id": "01a2bc75-77db-737e-9387-de24415c21b6",
+      "parent_run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "name": "rag_faq",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.732010+00:00",
+      "latency_ms": 15.42,
+      "output_keys": [
+        "agent_logs",
+        "next_route",
+        "rag_escalate",
+        "rag_interactions",
+        "transcript"
+      ]
+    },
+    {
+      "run_id": "01a2bc75-77ea-7384-924c-ac04a486067f",
+      "parent_run_id": "01a2bc75-77db-737e-9387-de24415c21b6",
+      "name": "_route_after_rag",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.746612+00:00",
+      "latency_ms": 0.55
+    },
+    {
+      "run_id": "01a2bc75-77ed-7155-a1d2-8bcb57ef2ee9",
+      "parent_run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "name": "decision_agent",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.749489+00:00",
+      "latency_ms": 33.85,
+      "output_keys": [
+        "agent_logs",
+        "assigned_slot_code",
+        "assigned_technician_id",
+        "assigned_technician_name",
+        "final_customer_message",
+        "final_status",
+        "next_route",
+        "one_line_reason",
+        "routed_to_human",
+        "transcript"
+      ]
+    },
+    {
+      "run_id": "01a2bc75-780e-7719-8d0a-200a665523ad",
+      "parent_run_id": "01a2bc75-77ed-7155-a1d2-8bcb57ef2ee9",
+      "name": "_route_after_decision",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.782721+00:00",
+      "latency_ms": 0.4
+    },
+    {
+      "run_id": "01a2bc75-7811-7126-a616-71fec22d4b02",
+      "parent_run_id": "01a2bc75-735b-77eb-8fcd-c79ebecd9c14",
+      "name": "persist_session",
+      "type": "chain",
+      "status": "success",
+      "started_at": "2026-12-28T11:42:24.785937+00:00",
+      "latency_ms": 4.69,
+      "output_keys": [
+        "agent_logs"
+      ]
+    }
+  ]
+}

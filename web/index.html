@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeCare Voice AI Repair Agent — Live Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Inter, system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(11,17,32,0.82);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.72rem; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
+      font-weight: 600;
+    }
+    .badge.ok { color: var(--green); border-color: rgba(16,185,129,0.4); }
+    .badge.warn { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+    .badge.err { color: var(--red); border-color: rgba(239,68,68,0.4); }
+    .container { max-width: 1380px; margin: 0 auto; padding: 22px 28px 60px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    button, .link-btn {
+      background: var(--accent); color: #062133; border: none; padding: 9px 15px;
+      border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    button:hover, .link-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    button.secondary, .link-btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .kpi .val { font-size: 1.7rem; font-weight: 800; color: var(--text); }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; }
+    .pill.CONFIRMED, .pill.PROMOTED, .pill.PASS { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .pill.RESCHEDULED, .pill.WAITLIST_PROMOTED, .pill.BOOKED_RESCHEDULED { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    .pill.CANCELLED, .pill.DND_OPT_OUT { background: rgba(148,163,184,0.18); color: #cbd5e1; }
+    .pill.P0_SAFETY, .pill.HUMAN_HANDOFF_URGENT { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .pill.HUMAN_HANDOFF_UNCLEAR, .pill.HUMAN_HANDOFF_FAQ, .pill.RESCHEDULE_NEEDED, .pill.WRONG_KEY, .pill.NO_ANSWER { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    pre {
+      background: #060b16; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 0.75rem; color: #bae6fd; max-height: 290px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    select, input, textarea {
+      width: 100%; background: #0a1222; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; margin-bottom: 10px;
+    }
+    .sim-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+    .chip:hover { border-color: var(--accent); }
+    .toast { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; display: none; }
+    .toast.show { display: block; }
+    .toast.ok { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .toast.err { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>HomeCare Voice AI Repair Agent</h1>
+      <div class="sub">LangGraph • LangChain Structured Output • Grounded RAG • PostgreSQL + MongoDB • LangSmith</div>
+    </div>
+    <div class="badges">
+      <span class="badge" id="b-date">Date: ...</span>
+      <span class="badge ok" id="b-pg">DB: ...</span>
+      <span class="badge ok" id="b-mg">Doc: ...</span>
+      <span class="badge warn" id="b-llm">LLM: ...</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <button onclick="runCampaign()">Run 10-Visit Campaign + Waitlist</button>
+      <button class="secondary" onclick="runTestCases()">Run All 8 Test Cases</button>
+      <button class="danger" onclick="testDoubleBooking()">Test Double-Booking Guard</button>
+      <button class="secondary" onclick="runTraces()">Export LangSmith Traces</button>
+      <a class="link-btn secondary" href="/docs/integration" target="_blank">1-Page Integration Design</a>
+      <a class="link-btn secondary" href="/docs/flow-diagram.svg" target="_blank">LangGraph Flow Diagram</a>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="val" id="k-visits">0</div><div class="lbl">Booked Visits</div></div>
+      <div class="kpi"><div class="val" id="k-sched">0</div><div class="lbl">Final Scheduled</div></div>
+      <div class="kpi"><div class="val" id="k-wl">0</div><div class="lbl">Waitlist Promoted</div></div>
+      <div class="kpi"><div class="val" id="k-human">0</div><div class="lbl">Human Handoffs</div></div>
+      <div class="kpi"><div class="val" id="k-dnd">0</div><div class="lbl">DND Opt-Outs</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Interactive Call Simulator (Hindi / Hinglish / English)</h2>
+        <div class="sim-presets">
+          <span class="chip" onclick="preset('V001','1','Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12. AC general cleaning ka charge kya hai?')">Hinglish + FAQ</span>
+          <span class="chip" onclick="preset('V005','7,7','')">Case 1: Press 7</span>
+          <span class="chip" onclick="preset('V006','no_answer,no_answer','')">Case 2: No Answer</span>
+          <span class="chip" onclick="preset('V007','1','Actually, I will not be home')">Case 3: Override Cancel</span>
+          <span class="chip" onclick="preset('V008','3','Come sometime after lunch, maybe')">Case 4: Vague Slot</span>
+          <span class="chip" onclick="preset('V009','1','Fridge se burning smell aa rahi hai aur spark hua')">Case 6: Burning Smell</span>
+          <span class="chip" onclick="preset('V005','1','How much will the repair cost?')">Case 7: Unknown Cost</span>
+          <span class="chip" onclick="preset('V010','2','Do not call me again')">Case 8: DND</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label>Visit ID</label>
+            <select id="sim-visit">
+              <option>V001</option><option>V002</option><option>V003</option><option>V004</option><option>V005</option>
+              <option>V006</option><option>V007</option><option>V008</option><option>V009</option><option>V010</option>
+            </select>
+          </div>
+          <div>
+            <label>DTMF Sequence (comma-separated)</label>
+            <input id="sim-dtmf" value="1" />
+          </div>
+        </div>
+        <label>Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
+        <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
+        <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
+        <div id="sim-result" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Tomorrow's Schedule by Technician (PostgreSQL)</h2>
+        <table>
+          <thead><tr><th>Tech</th><th>Slot</th><th>Visit</th><th>Customer</th><th>Appliance</th><th>Source</th></tr></thead>
+          <tbody id="tbl-schedule"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="tc-card" style="display:none;">
+      <h2>8 Required Test Cases Verification <span id="tc-badge" class="badge ok"></span></h2>
+      <table>
+        <thead><tr><th>#</th><th>Scenario</th><th>Result</th><th>Status</th><th>Priority</th><th>DB Verification</th></tr></thead>
+        <tbody id="tbl-tc"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>MongoDB Query — Cases Sent to a Human</h2>
+        <pre id="mongo-q"></pre>
+        <table>
+          <thead><tr><th>Visit</th><th>Priority</th><th>Status</th><th>Reason</th></tr></thead>
+          <tbody id="tbl-human"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Sample Saved MongoDB Document (V001)</h2>
+        <pre id="mongo-doc"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>All 10 Visits & Waitlist Overview</h2>
+      <table>
+        <thead><tr><th>Visit</th><th>Customer</th><th>Zone</th><th>Appliance</th><th>Slot</th><th>Status</th><th>Human?</th></tr></thead>
+        <tbody id="tbl-visits"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+  function toast(msg, kind='ok') {
+    const el = document.getElementById('toast');
+    el.className = `toast show ${kind}`;
+    el.textContent = msg;
+    setTimeout(() => el.classList.remove('show'), 7000);
+  }
+  function preset(v, d, r) {
+    document.getElementById('sim-visit').value = v;
+    document.getElementById('sim-dtmf').value = d;
+    document.getElementById('sim-reply').value = r;
+  }
+  async function loadState() {
+    const res = await fetch('/api/state');
+    const s = await res.json();
+    document.getElementById('b-date').textContent = `Date: ${s.visit_date}`;
+    document.getElementById('b-pg').textContent = `SQL: ${s.relational_backend}`;
+    document.getElementById('b-mg').textContent = `Doc: ${s.document_backend}`;
+    document.getElementById('b-llm').textContent = `LLM: ${s.llm_mode}`;
+
+    document.getElementById('k-visits').textContent = s.visits.filter(v => !v.visit_id.startsWith('V_WL_')).length;
+    document.getElementById('k-sched').textContent = s.schedule_by_technician.length;
+    document.getElementById('k-wl').textContent = s.waitlist.filter(w => w.status === 'PROMOTED').length;
+    document.getElementById('k-human').textContent = s.human_handoffs.length;
+    document.getElementById('k-dnd').textContent = s.dnd_customers.length;
+
+    document.getElementById('tbl-schedule').innerHTML = s.schedule_by_technician.map(r =>
+      `<tr><td><b>${r.technician_id}</b><br><span style="color:#94a3b8">${r.technician_name}</span></td>
+       <td>${r.slot_code}<br><span style="color:#94a3b8">${r.time_window}</span></td>
+       <td>${r.visit_id}</td><td>${r.customer_name}</td><td>${r.appliance_type}</td>
+       <td><span class="pill ${r.source}">${r.source}</span></td></tr>`
+    ).join('') || '<tr><td colspan="6">No rows yet.</td></tr>';
+
+    document.getElementById('mongo-q').textContent = s.mongo_query;
+    document.getElementById('tbl-human').innerHTML = s.human_handoffs.map(d =>
+      `<tr><td><b>${d.visit_id}</b></td><td><span class="pill ${d.handoff_priority}">${d.handoff_priority}</span></td>
+       <td>${d.decision_summary?.final_status || '-'}</td><td>${d.handoff_reason || '-'}</td></tr>`
+    ).join('') || '<tr><td colspan="4">None escalated.</td></tr>';
+
+    document.getElementById('mongo-doc').textContent = JSON.stringify(s.sample_mongo_doc || {}, null, 2);
+
+    document.getElementById('tbl-visits').innerHTML = s.visits.map(v =>
+      `<tr><td><b>${v.visit_id}</b></td><td>${v.customer_name}</td><td>${v.zone}</td><td>${v.appliance_type}</td>
+       <td>${v.requested_slot_code}</td><td><span class="pill ${v.status}">${v.status}</span></td>
+       <td>${v.needs_human_review ? 'YES' : 'No'}</td></tr>`
+    ).join('');
+  }
+  async function runCampaign() {
+    const res = await fetch('/api/campaign/run', { method: 'POST' });
+    const d = await res.json();
+    toast(`Campaign complete: ${d.schedule_by_technician.length} scheduled, ${d.human_handoffs.length} human handoffs, ${d.dnd_customers.length} DND.`);
+    loadState();
+  }
+  async function simulateCall() {
+    const body = {
+      visit_id: document.getElementById('sim-visit').value,
+      dtmf_sequence: document.getElementById('sim-dtmf').value.split(',').map(x => x.trim()),
+      customer_reply: document.getElementById('sim-reply').value
+    };
+    const res = await fetch('/api/simulate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const d = await res.json();
+    document.getElementById('sim-result').innerHTML = `
+      <div style="background:#060b16;border:1px solid #283548;border-radius:8px;padding:12px;font-size:0.82rem;">
+        <div><b>Status:</b> <span class="pill ${d.final_status}">${d.final_status}</span> ${d.handoff_priority ? `<span class="pill ${d.handoff_priority}">${d.handoff_priority}</span>` : ''}</div>
+        <div style="margin-top:6px;"><b>Agent Reply:</b> ${d.final_customer_message || '-'}</div>
+        <div style="margin-top:4px;color:#94a3b8;"><b>One-line Reason:</b> ${d.one_line_reason || '-'}</div>
+        <pre style="margin-top:8px;max-height:170px;">${JSON.stringify({ extracted_json: d.extracted_json, rag: d.rag_interactions }, null, 2)}</pre>
+      </div>`;
+    loadState();
+  }
+  async function runTestCases() {
+    const res = await fetch('/api/test-cases/run', { method: 'POST' });
+    const d = await res.json();
+    document.getElementById('tc-card').style.display = 'block';
+    document.getElementById('tc-badge').textContent = `${d.passed} / ${d.total} PASSED`;
+    document.getElementById('tbl-tc').innerHTML = d.results.map(r =>
+      `<tr><td>${r.case}</td><td>${r.title}</td><td><span class="pill ${r.passed ? 'PASS' : 'P0_SAFETY'}">${r.passed ? 'PASS' : 'FAIL'}</span></td>
+       <td>${r.final_status}</td><td>${r.handoff_priority || 'auto'}</td><td>${r.db_verification}</td></tr>`
+    ).join('');
+    toast(`Executed all 8 test cases: ${d.passed}/${d.total} PASSED`);
+  }
+  async function testDoubleBooking() {
+    const res = await fetch('/api/test-double-booking', { method: 'POST' });
+    const d = await res.json();
+    toast(d.blocked ? `BLOCKED by ${d.constraint}: ${d.message}` : d.message, d.blocked ? 'ok' : 'err');
+  }
+  async function runTraces() {
+    const res = await fetch('/api/traces/run', { method: 'POST' });
+    const d = await res.json();
+    toast(`Traces saved! Success=${d.successful_summary.final_status} | Failed=${d.failed_summary.error_type}`);
+  }
+  loadState();
+</script>
+</body>
+</html>

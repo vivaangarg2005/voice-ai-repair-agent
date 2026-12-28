@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+outputs/local_postgres.db
+outputs/local_mongo_call_sessions.jsonl
+.DS_Store
+Thumbs.db

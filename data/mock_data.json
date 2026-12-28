@@ -1,0 +1,222 @@
+{
+  "visit_date": "2026-12-29",
+  "note": "100% synthetic mock data for AI/ML Intern Assignment. No real phone numbers or customer PII.",
+  "time_slots": [
+    { "slot_code": "MORNING_09_12", "display_label": "09:00 - 12:00", "start_hour": 9, "end_hour": 12 },
+    { "slot_code": "AFTERNOON_12_15", "display_label": "12:00 - 15:00", "start_hour": 12, "end_hour": 15 },
+    { "slot_code": "EVENING_15_18", "display_label": "15:00 - 18:00", "start_hour": 15, "end_hour": 18 }
+  ],
+  "technicians": [
+    {
+      "technician_id": "T1",
+      "full_name": "Rajesh Kumar",
+      "phone": "+91-9000000101",
+      "primary_zone": "South",
+      "skills": ["AC", "Fridge", "Geyser"]
+    },
+    {
+      "technician_id": "T2",
+      "full_name": "Suresh Verma",
+      "phone": "+91-9000000102",
+      "primary_zone": "Central",
+      "skills": ["Washing Machine", "Microwave", "Geyser"]
+    },
+    {
+      "technician_id": "T3",
+      "full_name": "Amit Sharma",
+      "phone": "+91-9000000103",
+      "primary_zone": "North",
+      "skills": ["AC", "Fridge", "Washing Machine", "RO"]
+    }
+  ],
+  "customers": [
+    { "customer_id": "C001", "full_name": "Priya Nair", "phone": "+91-9000000001", "preferred_language": "hinglish", "address_line": "Flat 4B, Malviya Nagar", "landmark": "Near Saket Metro Gate 2", "zone": "South" },
+    { "customer_id": "C002", "full_name": "Rohan Mehta", "phone": "+91-9000000002", "preferred_language": "en", "address_line": "12B, Outer Circle", "landmark": "Near Connaught Place Block B", "zone": "Central" },
+    { "customer_id": "C003", "full_name": "Sunita Devi", "phone": "+91-9000000003", "preferred_language": "hi", "address_line": "H-24, Model Town Phase 2", "landmark": "Opposite Shiv Mandir", "zone": "North" },
+    { "customer_id": "C004", "full_name": "Vikram Singh", "phone": "+91-9000000004", "preferred_language": "hi", "address_line": "A-18, Green Park Main", "landmark": "Green Park Market ke samne", "zone": "South" },
+    { "customer_id": "C005", "full_name": "Ananya Joshi", "phone": "+91-9000000005", "preferred_language": "en", "address_line": "7A, Rajendra Place", "landmark": "Beside Patel Chest Hospital", "zone": "Central" },
+    { "customer_id": "C006", "full_name": "Karan Malhotra", "phone": "+91-9000000006", "preferred_language": "en", "address_line": "B-91, Pitampura", "landmark": "Near Kohat Enclave Metro", "zone": "North" },
+    { "customer_id": "C007", "full_name": "Neha Gupta", "phone": "+91-9000000007", "preferred_language": "en", "address_line": "D-42, Greater Kailash 1", "landmark": "Behind M-Block Market", "zone": "South" },
+    { "customer_id": "C008", "full_name": "Arjun Kapoor", "phone": "+91-9000000008", "preferred_language": "en", "address_line": "33, Karol Bagh", "landmark": "Near Karol Bagh Metro Gate 1", "zone": "Central" },
+    { "customer_id": "C009", "full_name": "Meera Iyer", "phone": "+91-9000000009", "preferred_language": "hinglish", "address_line": "C-15, Rohini Sector 7", "landmark": "Near Ayodhya Chowk", "zone": "North" },
+    { "customer_id": "C010", "full_name": "Deepak Sharma", "phone": "+91-9000000010", "preferred_language": "en", "address_line": "E-11, Hauz Khas", "landmark": "Near Deer Park Entrance", "zone": "South" },
+    { "customer_id": "C011", "full_name": "Pooja Verma", "phone": "+91-9000000011", "preferred_language": "hinglish", "address_line": "F-08, Lajpat Nagar 2", "landmark": "Near Central Market Park", "zone": "South" },
+    { "customer_id": "C012", "full_name": "Rahul Tiwari", "phone": "+91-9000000012", "preferred_language": "hi", "address_line": "K-19, Shalimar Bagh", "landmark": "Near Max Hospital", "zone": "North" },
+    { "customer_id": "C013", "full_name": "Sneha Reddy", "phone": "+91-9000000013", "preferred_language": "en", "address_line": "G-31, Ashok Vihar Phase 1", "landmark": "Opposite Deep Market", "zone": "North" },
+    { "customer_id": "C014", "full_name": "Manoj Yadav", "phone": "+91-9000000014", "preferred_language": "hinglish", "address_line": "22, Old Rajinder Nagar", "landmark": "Near Bada Bazaar Road", "zone": "Central" }
+  ],
+  "visits": [
+    {
+      "visit_id": "V001",
+      "customer_id": "C001",
+      "appliance_type": "AC",
+      "reported_issue": "Not cooling properly",
+      "requested_slot_code": "MORNING_09_12",
+      "original_tech_id": "T1",
+      "scenario_label": "Happy path confirm + Hinglish + In-KB FAQ",
+      "simulation": {
+        "dtmf_sequence": ["1"],
+        "customer_reply": "Mera LG split AC cooling bilkul nahi kar raha hai, Saket Metro Gate 2 ke paas, subah 9 se 12 baje. Waise AC general cleaning service ka charge kya hai?"
+      }
+    },
+    {
+      "visit_id": "V002",
+      "customer_id": "C002",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Drainage leak",
+      "requested_slot_code": "AFTERNOON_12_15",
+      "original_tech_id": "T2",
+      "scenario_label": "Happy path confirm + English",
+      "simulation": {
+        "dtmf_sequence": ["1"],
+        "customer_reply": "My front load washing machine drainage pipe is leaking water. Landmark is near Connaught Place Block B. Afternoon 12 to 3 PM works great."
+      }
+    },
+    {
+      "visit_id": "V003",
+      "customer_id": "C003",
+      "appliance_type": "Fridge",
+      "reported_issue": "Door seal loose",
+      "requested_slot_code": "MORNING_09_12",
+      "original_tech_id": "T3",
+      "scenario_label": "Cancel via DTMF 2 (frees slot for waitlist)",
+      "simulation": {
+        "dtmf_sequence": ["2"],
+        "customer_reply": "Kal ghar par koi nahi rahega, please cancel kar dijiye."
+      }
+    },
+    {
+      "visit_id": "V004",
+      "customer_id": "C004",
+      "appliance_type": "AC",
+      "reported_issue": "Indoor water dripping",
+      "requested_slot_code": "AFTERNOON_12_15",
+      "original_tech_id": "T1",
+      "scenario_label": "Reschedule via DTMF 3 + Hindi Devanagari",
+      "simulation": {
+        "dtmf_sequence": ["3"],
+        "customer_reply": "मेरे एसी से पानी टपक रहा है, ग्रीन पार्क मार्केट के सामने, कृपया शाम 3 से 6 बजे का स्लॉट दे दीजिए।"
+      }
+    },
+    {
+      "visit_id": "V005",
+      "customer_id": "C005",
+      "appliance_type": "Microwave",
+      "reported_issue": "Not heating food",
+      "requested_slot_code": "MORNING_09_12",
+      "original_tech_id": "T2",
+      "scenario_label": "Test Case 1: Presses 7 (wrong key)",
+      "simulation": {
+        "dtmf_sequence": ["7", "7"],
+        "customer_reply": ""
+      }
+    },
+    {
+      "visit_id": "V006",
+      "customer_id": "C006",
+      "appliance_type": "AC",
+      "reported_issue": "Loud outdoor unit noise",
+      "requested_slot_code": "AFTERNOON_12_15",
+      "original_tech_id": "T3",
+      "scenario_label": "Test Case 2: Does not answer",
+      "simulation": {
+        "dtmf_sequence": ["no_answer", "no_answer"],
+        "customer_reply": ""
+      }
+    },
+    {
+      "visit_id": "V007",
+      "customer_id": "C007",
+      "appliance_type": "AC",
+      "reported_issue": "Gas cooling check",
+      "requested_slot_code": "AFTERNOON_12_15",
+      "original_tech_id": "T1",
+      "scenario_label": "Test Case 3: Presses 1, then cancels",
+      "simulation": {
+        "dtmf_sequence": ["1"],
+        "customer_reply": "Actually, I will not be home"
+      }
+    },
+    {
+      "visit_id": "V008",
+      "customer_id": "C008",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Noisy spin cycle",
+      "requested_slot_code": "EVENING_15_18",
+      "original_tech_id": "T2",
+      "scenario_label": "Test Case 4: Vague slot ('after lunch, maybe')",
+      "simulation": {
+        "dtmf_sequence": ["3"],
+        "customer_reply": "Come sometime after lunch, maybe. Washing machine spin cycle is making loud noise, near Karol Bagh Metro Gate 1."
+      }
+    },
+    {
+      "visit_id": "V009",
+      "customer_id": "C009",
+      "appliance_type": "Fridge",
+      "reported_issue": "Cooling dropped",
+      "requested_slot_code": "EVENING_15_18",
+      "original_tech_id": "T3",
+      "scenario_label": "Test Case 6: Burning smell (P0 Safety)",
+      "simulation": {
+        "dtmf_sequence": ["1"],
+        "customer_reply": "Fridge se burning smell aa rahi hai aur plug ke paas spark hua tha, Rohini Sector 7 near Ayodhya Chowk."
+      }
+    },
+    {
+      "visit_id": "V010",
+      "customer_id": "C010",
+      "appliance_type": "Geyser",
+      "reported_issue": "Water not heating",
+      "requested_slot_code": "MORNING_09_12",
+      "original_tech_id": "T1",
+      "scenario_label": "Test Case 8: Do not call me again (DND)",
+      "simulation": {
+        "dtmf_sequence": ["2"],
+        "customer_reply": "Do not call me again"
+      }
+    }
+  ],
+  "waitlist": [
+    {
+      "waitlist_id": "W1",
+      "customer_id": "C011",
+      "appliance_type": "AC",
+      "reported_issue": "AC thermostat sensor fault, near Central Market Park",
+      "preferred_slot_code": "AFTERNOON_12_15",
+      "zone": "South",
+      "priority_rank": 1,
+      "allow_alternate_slot": true
+    },
+    {
+      "waitlist_id": "W2",
+      "customer_id": "C012",
+      "appliance_type": "AC",
+      "reported_issue": "Split AC blowing warm air, near Max Hospital",
+      "preferred_slot_code": "MORNING_09_12",
+      "zone": "North",
+      "priority_rank": 2,
+      "allow_alternate_slot": true
+    },
+    {
+      "waitlist_id": "W3",
+      "customer_id": "C013",
+      "appliance_type": "Fridge",
+      "reported_issue": "Freezer frost buildup, opposite Deep Market",
+      "preferred_slot_code": "AFTERNOON_12_15",
+      "zone": "North",
+      "priority_rank": 3,
+      "allow_alternate_slot": true
+    },
+    {
+      "waitlist_id": "W4",
+      "customer_id": "C014",
+      "appliance_type": "Washing Machine",
+      "reported_issue": "Door latch stuck, near Bada Bazaar Road",
+      "preferred_slot_code": "AFTERNOON_12_15",
+      "zone": "Central",
+      "priority_rank": 4,
+      "allow_alternate_slot": false
+    }
+  ]
+}

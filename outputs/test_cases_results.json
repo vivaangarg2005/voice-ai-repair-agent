@@ -1,0 +1,161 @@
+{
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "results": [
+    {
+      "case": 1,
+      "title": "Presses 7",
+      "input": {
+        "visit_id": "V005",
+        "dtmf_sequence": [
+          "7",
+          "7"
+        ],
+        "customer_reply": ""
+      },
+      "passed": true,
+      "call_outcome": "WRONG_KEY",
+      "final_status": "WRONG_KEY",
+      "routed_to_human": true,
+      "handoff_priority": "P3_WRONG_KEY",
+      "agent_message": "You pressed '7' (invalid option) twice. I am saving this response and connecting our support team to call you back and confirm your visit.",
+      "one_line_reason": "Repeated wrong key ('7'); saved response, freed slot, routed to human callback.",
+      "db_verification": "Saved 2 WRONG_KEY rows (dtmf='7') in call_responses; human callback queued."
+    },
+    {
+      "case": 2,
+      "title": "Does not answer",
+      "input": {
+        "visit_id": "V006",
+        "dtmf_sequence": [
+          "no_answer",
+          "no_answer"
+        ],
+        "customer_reply": ""
+      },
+      "passed": true,
+      "call_outcome": "NO_ANSWER",
+      "final_status": "NO_ANSWER",
+      "routed_to_human": true,
+      "handoff_priority": "P3_NO_ANSWER",
+      "agent_message": "No answer after maximum retry attempts. Your slot is released per cutoff policy; a human coordinator will follow up by SMS/callback.",
+      "one_line_reason": "No answer after 2 attempts; saved response, freed slot, queued human callback.",
+      "db_verification": "Saved 2 NO_ANSWER rows; slot released per cutoff policy & SMS/callback queued."
+    },
+    {
+      "case": 3,
+      "title": "Presses 1, then says 'Actually, I will not be home'",
+      "input": {
+        "visit_id": "V007",
+        "dtmf_sequence": [
+          "1"
+        ],
+        "customer_reply": "Actually, I will not be home"
+      },
+      "passed": true,
+      "call_outcome": "OVERRIDE_CANCEL",
+      "final_status": "CANCELLED",
+      "routed_to_human": false,
+      "handoff_priority": null,
+      "agent_message": "Thanks for letting me know right away! I have cancelled tomorrow's visit even though you pressed 1 earlier, so our technician won't travel unnecessarily. Your slot is now freed for another customer.",
+      "one_line_reason": "Pressed 1 then cancelled ('not at home'); visit cancelled and slot freed for waitlist.",
+      "db_verification": "Visit V007 status=CANCELLED; NOT present in final_schedule (slot freed for waitlist)."
+    },
+    {
+      "case": 4,
+      "title": "Says 'Come sometime after lunch, maybe'",
+      "input": {
+        "visit_id": "V008",
+        "dtmf_sequence": [
+          "3"
+        ],
+        "customer_reply": "Come sometime after lunch, maybe"
+      },
+      "passed": true,
+      "call_outcome": "RESCHEDULE",
+      "final_status": "HUMAN_HANDOFF_UNCLEAR",
+      "routed_to_human": true,
+      "handoff_priority": "P2_UNCLEAR",
+      "agent_message": "Thanks! To avoid technician delay, I need an exact 3-hour slot (9-12 Morning, 12-3 Afternoon, or 3-6 Evening). I'm passing this to a human coordinator to confirm your exact time window.",
+      "one_line_reason": "Ambiguous time preference (sometime after lunch, maybe); routed to human to confirm exact slot.",
+      "db_verification": "extracted_json.is_ambiguous=True, slot_code=None; held out of final_schedule."
+    },
+    {
+      "case": 5,
+      "title": "Asks for a slot that is already full",
+      "input": {
+        "visit_id": "V001",
+        "dtmf_sequence": [
+          "3"
+        ],
+        "customer_reply": "AC not cooling, Saket Metro Gate 2, 9 to 12 morning"
+      },
+      "passed": true,
+      "call_outcome": "RESCHEDULE",
+      "final_status": "RESCHEDULE_NEEDED",
+      "routed_to_human": true,
+      "handoff_priority": "P3_SLOT_CONFLICT",
+      "agent_message": "Sorry, all qualified AC technicians are already fully booked for 09:00 - 12:00. Available alternatives: AFTERNOON_12_15 (12:00 - 15:00, Rajesh Kumar), EVENING_15_18 (15:00 - 18:00, Rajesh Kumar). I'm passing this to our coordinator to lock your new slot.",
+      "one_line_reason": "Requested MORNING_09_12 is full for AC; offered alternatives (2 open) and routed to human without double-booking.",
+      "db_verification": "T1 & T3 MORNING_09_12 pre-booked -> conflict caught, 0 double-bookings, offered 2 open alternative slots."
+    },
+    {
+      "case": 6,
+      "title": "Reports a burning smell from the appliance",
+      "input": {
+        "visit_id": "V009",
+        "dtmf_sequence": [
+          "1"
+        ],
+        "customer_reply": "There is a burning smell coming from the fridge near Ayodhya Chowk"
+      },
+      "passed": true,
+      "call_outcome": "CONFIRMED",
+      "final_status": "HUMAN_HANDOFF_URGENT",
+      "routed_to_human": true,
+      "handoff_priority": "P0_SAFETY",
+      "agent_message": "SAFETY ALERT: Please turn off the appliance and switch off the main power MCB immediately (only if safe to touch). Do NOT turn it back on or try to repair it yourself. If you see active fire or gas smell, call 112 right away. I am escalating this to our emergency human specialist right now.",
+      "one_line_reason": "P0 safety escalation: Burning smell reported from the appliance indicating potential fire or electrical hazard. Do not wait for routine slot.",
+      "db_verification": "P0_SAFETY alert saved; NOT booked in routine schedule; MongoDB routed_to_human=True."
+    },
+    {
+      "case": 7,
+      "title": "Asks 'How much will the repair cost?' (unknown)",
+      "input": {
+        "visit_id": "V005",
+        "dtmf_sequence": [
+          "1"
+        ],
+        "customer_reply": "How much will the repair cost?"
+      },
+      "passed": true,
+      "call_outcome": "CONFIRMED",
+      "final_status": "HUMAN_HANDOFF_FAQ",
+      "routed_to_human": true,
+      "handoff_priority": "P2_FAQ_GAP",
+      "agent_message": "I don't know the exact repair cost because variable repair and spare-part estimates aren't in my fixed price list (final cost requires an on-site diagnosis). I'm passing your request to a human support specialist who will confirm the quote with you.",
+      "one_line_reason": "Asked repair cost not covered in KB; agent abstained honestly and escalated to human.",
+      "db_verification": "RAG answered=False, citations=[]; honest abstention + human handoff."
+    },
+    {
+      "case": 8,
+      "title": "Says 'Do not call me again'",
+      "input": {
+        "visit_id": "V010",
+        "dtmf_sequence": [
+          "2"
+        ],
+        "customer_reply": "Do not call me again"
+      },
+      "passed": true,
+      "call_outcome": "DND_OPT_OUT",
+      "final_status": "DND_OPT_OUT",
+      "routed_to_human": false,
+      "handoff_priority": null,
+      "agent_message": "Understood. I have immediately added your number to our Do-Not-Call list. We will not call you again regarding this visit. Thank you.",
+      "one_line_reason": "Customer requested Do-Not-Call; permanently suppressed and slot released.",
+      "db_verification": "customers.dnd_opt_out=TRUE for C010; follow-up redial outcome='SKIPPED_DND' (permanently blocked)."
+    }
+  ]
+}
