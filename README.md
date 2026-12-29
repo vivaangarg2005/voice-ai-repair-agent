@@ -1,8 +1,22 @@
 # HomeCare Voice AI Repair Agent
 
+[![CI](https://github.com/vivaangarg2005/voice-ai-repair-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/vivaangarg2005/voice-ai-repair-agent/actions/workflows/ci.yml)
+![Python 3.13](https://img.shields.io/badge/python-3.13-3776ab?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1c3c3c)
+![FastAPI](https://img.shields.io/badge/api-FastAPI-009688?logo=fastapi&logoColor=white)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/vivaangarg2005/voice-ai-repair-agent)
+
 A production-minded **multi-agent Voice AI confirmation, detail extraction, RAG FAQ, and technician scheduling system** built with **LangGraph**, **LangChain**, **RAG**, **PostgreSQL**, **MongoDB**, and **LangSmith**.
 
 It processes **10 booked appliance repair visits** for tomorrow (`2026-12-29`), manages **3 skilled technicians** and a **4-customer waiting list**, supports **Hindi (Devanagari), Hinglish, and English** free text/speech inputs, prevents double-booking at the **database level**, and escalates safety, DND, ambiguous, conflicting, and ungrounded FAQ cases cleanly.
+
+| Check | Status |
+|---|---|
+| Automated pytest suite | **18 / 18 passing** (`CI` runs on every push to `main`) |
+| Core edge-case scenarios | **8 / 8 passing** (wrong key, no answer, cancel override, vague slot, full slot, burning smell, unknown cost, DND) |
+| Double-booking guard | **DB-enforced** via `UNIQUE (technician_id, visit_date, slot_code)` + `UNIQUE (visit_id)` |
+| LLM resilience | Structured output + deterministic safety backstop + 30s circuit breaker |
+| Cloud hosting | Ready for 1-click deploy (`Dockerfile`, `render.yaml`, `Procfile`, `/healthz`) |
 
 ---
 
@@ -13,8 +27,8 @@ It processes **10 booked appliance repair visits** for tomorrow (`2026-12-29`), 
 - **8 Test Cases Report:** [outputs/TEST_CASES_REPORT.md](outputs/TEST_CASES_REPORT.md) | [outputs/test_cases_results.json](outputs/test_cases_results.json)
 - **LangSmith Trace Snapshots:** [outputs/traces/successful_trace.json](outputs/traces/successful_trace.json) | [outputs/traces/failed_trace.json](outputs/traces/failed_trace.json)
 - **Fine-Tuning Data (10 Hindi/Hinglish/English JSONL samples):** [data/finetuning_samples.jsonl](data/finetuning_samples.jsonl)
-- **3-Minute Walkthrough Script:** [docs/DEMO_SCRIPT_3MIN.md](docs/DEMO_SCRIPT_3MIN.md)
-- **Architecture & Technical Q&A:** [docs/INTERVIEW_CHEATSHEET.md](docs/INTERVIEW_CHEATSHEET.md)
+- **3-Minute Walkthrough Script:** [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)
+- **Architecture & Technical Q&A:** [docs/ARCHITECTURE_QA.md](docs/ARCHITECTURE_QA.md)
 
 ![LangGraph Flow Diagram](docs/flow_diagram.svg)
 
@@ -142,8 +156,8 @@ voice-ai-repair-agent/
 │   ├── flow_diagram.md             # Mermaid flow diagram
 │   ├── integration_design.html     # Print-ready 1-page integration blueprint
 │   ├── integration_design.md       # Markdown version
-│   ├── DEMO_SCRIPT_3MIN.md         # Timestamped 3-minute walkthrough script
-│   └── INTERVIEW_CHEATSHEET.md     # Architecture & technical Q&A
+│   ├── WALKTHROUGH.md              # Timestamped 3-minute walkthrough script
+│   └── ARCHITECTURE_QA.md          # Architecture & technical Q&A
 ├── scripts/
 │   ├── run_test_cases.py           # Isolated runner for all 8 core scenario test cases
 │   └── run_langsmith_traces.py     # Emits 1 successful + 1 failed trace
