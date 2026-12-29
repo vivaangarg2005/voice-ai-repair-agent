@@ -25,6 +25,11 @@ _state: dict[str, Any] = {}
 async def lifespan(_app: FastAPI):
     _bootstrap()
     yield
+    if "db" in _state:
+        _state["db"].close()
+    if "mongo" in _state:
+        _state["mongo"].close()
+    _state.clear()
 
 
 app = FastAPI(title="HomeCare Voice AI Repair Agent", version="1.0.0", lifespan=lifespan)
@@ -124,6 +129,9 @@ def simulate_call(req: SimulateCallRequest) -> dict[str, Any]:
     return {
         "session_id": out.get("session_id"),
         "visit_id": out.get("visit_id"),
+        "customer_name": out.get("customer_name"),
+        "language_detected": out.get("language_detected", "en"),
+        "attempts_used": out.get("attempts_used"),
         "call_outcome": out.get("call_outcome"),
         "final_status": out.get("final_status"),
         "assigned_technician_id": out.get("assigned_technician_id"),
@@ -153,15 +161,26 @@ def api_test_double_booking() -> dict[str, Any]:
     _bootstrap()
     settings = _state["settings"]
     db = _state["db"]
+    schedule = db.get_tomorrow_schedule_by_technician(settings.visit_date)
+    if not schedule:
+        return {"blocked": False, "message": "No scheduled slot exists yet. Run the 10-visit campaign first."}
+    scheduled_ids = {r["visit_id"] for r in schedule}
+    unscheduled = next(
+        (v for v in db.list_visits(settings.visit_date) if v["visit_id"] not in scheduled_ids),
+        None,
+    )
+    if not unscheduled:
+        return {"blocked": False, "message": "No unscheduled visit available to probe UNIQUE slot conflict."}
+    target = schedule[0]
     try:
         db.assign_schedule_slot(
             visit_date=settings.visit_date,
-            technician_id="T1",
-            slot_code="MORNING_09_12",
-            visit_id="V_DUP_UI_TEST",
-            customer_id="C001",
+            technician_id=target["technician_id"],
+            slot_code=target["slot_code"],
+            visit_id=unscheduled["visit_id"],
+            customer_id=unscheduled["customer_id"],
             source="BOOKED_CONFIRMED",
-            appliance_type="AC",
+            appliance_type=unscheduled["appliance_type"],
             landmark="UI conflict check",
             problem_summary="Intentional double-booking test",
             decision_reason="Should be rejected by UNIQUE constraint.",

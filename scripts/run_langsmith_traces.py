@@ -25,7 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.campaign import load_mock_data
-from src.config import get_settings
+from src.config import get_settings, is_configured_secret
 from src.db.document import LocalMongoDocumentStore
 from src.db.relational import SQLiteRelationalStore
 from src.graph.workflow import create_repair_graph
@@ -119,7 +119,8 @@ def run_traces(failure_mode: str = "db_double_booking") -> dict[str, Any]:
     traces_dir.mkdir(parents=True, exist_ok=True)
 
     langsmith_enabled = bool(
-        os.getenv("LANGSMITH_API_KEY") and os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
+        is_configured_secret(os.getenv("LANGSMITH_API_KEY", ""))
+        and os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
     )
 
     with tempfile.TemporaryDirectory() as td:
@@ -129,117 +130,131 @@ def run_traces(failure_mode: str = "db_double_booking") -> dict[str, Any]:
         mongo = LocalMongoDocumentStore(tmp / "traces.jsonl")
         graph = create_repair_graph(settings=settings, relational_store=db, document_store=mongo)
 
-        # ── 1. Successful Trace (Happy Path: Hinglish + RAG FAQ ₹499 + Scheduled T1) ──
-        ok_rec = LocalSpanRecorder("successful_voice_visit_V001")
-        v1 = mock_data["visits"][0]
-        ok_state = {
-            "session_id": f"TRACE-OK-{uuid.uuid4().hex[:6]}",
-            "visit_id": "V001",
-            "customer_id": "C001",
-            "customer_name": "Priya Nair",
-            "phone": "+91-9000000001",
-            "visit_date": mock_data["visit_date"],
-            "zone": "South",
-            "appliance_type": "AC",
-            "reported_issue": "Not cooling properly",
-            "requested_slot_code": "MORNING_09_12",
-            "original_tech_id": "T1",
-            "customer_landmark_default": "Near Saket Metro Gate 2",
-            "dtmf_sequence": v1["simulation"]["dtmf_sequence"],
-            "customer_reply": v1["simulation"]["customer_reply"],
-            "rag_interactions": [],
-            "transcript": [],
-            "agent_logs": [],
-            "alternative_slots": [],
-            "routed_to_human": False,
-            "dnd_opt_out": False,
-            "llm_mode": graph.extractor.llm_mode,
-        }
-        ok_out = graph.graph.invoke(
-            ok_state,
-            config={
-                "run_name": "SUCCESSFUL_TRACE_V001_HAPPY_PATH",
-                "tags": ["assignment-trace", "status:success", "V001"],
-                "callbacks": [ok_rec],
-            },
-        )
-        ok_doc = ok_rec.to_dict(
-            status="success",
-            langsmith_uploaded=langsmith_enabled,
-            project=settings.langsmith_project,
-            extra={
-                "visit_id": "V001",
-                "llm_mode": graph.extractor.llm_mode,
-                "final_status": ok_out.get("final_status"),
-                "assigned_technician_id": ok_out.get("assigned_technician_id"),
-                "assigned_slot_code": ok_out.get("assigned_slot_code"),
-                "rag_answered": bool(ok_out.get("rag_interactions") and ok_out["rag_interactions"][0].get("answered")),
-                "one_line_reason": ok_out.get("one_line_reason"),
-            },
-        )
-        (traces_dir / "successful_trace.json").write_text(
-            json.dumps(ok_doc, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-
-        # ── 2. Failed Trace (Controlled Failure: UNIQUE Constraint Double-Booking OR Parse Error) ──
-        fail_rec = LocalSpanRecorder(f"failed_voice_visit_{failure_mode}")
-        fail_state = dict(ok_state)
-        fail_state.update(
-            session_id=f"TRACE-FAIL-{uuid.uuid4().hex[:6]}",
-            visit_id="V004",
-            customer_id="C004",
-            customer_name="Vikram Singh",
-            phone="+91-9000000004",
-            requested_slot_code="AFTERNOON_12_15",
-            dtmf_sequence=["1"],
-            customer_reply="AC cooling nahi ho raha, Green Park ke samne, subah 9 se 12 baje.",
-            force_failure=failure_mode,
-            rag_interactions=[],
-            transcript=[],
-            agent_logs=[],
-        )
-        error_type = ""
-        error_msg = ""
         try:
-            graph.graph.invoke(
-                fail_state,
+            # ── 1. Successful Trace (Happy Path: Hinglish + RAG FAQ ₹499 + Scheduled T1) ──
+            ok_rec = LocalSpanRecorder("successful_voice_visit_V001")
+            v1 = mock_data["visits"][0]
+            ctx1 = db.get_visit_context("V001")
+            ok_state = {
+                "session_id": f"TRACE-OK-{uuid.uuid4().hex[:6]}",
+                "visit_id": ctx1["visit_id"],
+                "customer_id": ctx1["customer_id"],
+                "customer_name": ctx1["customer_name"],
+                "phone": ctx1["phone"],
+                "visit_date": ctx1["visit_date"],
+                "zone": ctx1["zone"],
+                "appliance_type": ctx1["appliance_type"],
+                "reported_issue": ctx1.get("reported_issue") or "",
+                "requested_slot_code": ctx1["requested_slot_code"],
+                "original_tech_id": ctx1.get("original_tech_id"),
+                "customer_landmark_default": ctx1.get("customer_landmark"),
+                "dtmf_sequence": v1["simulation"]["dtmf_sequence"],
+                "customer_reply": v1["simulation"]["customer_reply"],
+                "rag_interactions": [],
+                "transcript": [],
+                "agent_logs": [],
+                "alternative_slots": [],
+                "routed_to_human": False,
+                "dnd_opt_out": False,
+                "llm_mode": graph.extractor.llm_mode,
+            }
+            ok_out = graph.graph.invoke(
+                ok_state,
                 config={
-                    "run_name": f"FAILED_TRACE_V004_{failure_mode.upper()}",
-                    "tags": ["assignment-trace", "status:error", failure_mode],
-                    "callbacks": [fail_rec],
+                    "run_name": "SUCCESSFUL_TRACE_V001_HAPPY_PATH",
+                    "tags": ["assignment-trace", "status:success", "V001"],
+                    "callbacks": [ok_rec],
                 },
             )
-        except Exception as exc:
-            error_type = type(exc).__name__
-            error_msg = str(exc)
+            ok_doc = ok_rec.to_dict(
+                status="success",
+                langsmith_uploaded=langsmith_enabled,
+                project=settings.langsmith_project,
+                extra={
+                    "visit_id": "V001",
+                    "llm_mode": ok_out.get("llm_mode", graph.extractor.llm_mode),
+                    "final_status": ok_out.get("final_status"),
+                    "assigned_technician_id": ok_out.get("assigned_technician_id"),
+                    "assigned_slot_code": ok_out.get("assigned_slot_code"),
+                    "rag_answered": bool(ok_out.get("rag_interactions") and ok_out["rag_interactions"][0].get("answered")),
+                    "one_line_reason": ok_out.get("one_line_reason"),
+                },
+            )
+            (traces_dir / "successful_trace.json").write_text(
+                json.dumps(ok_doc, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
 
-        fail_doc = fail_rec.to_dict(
-            status="error",
-            langsmith_uploaded=langsmith_enabled,
-            project=settings.langsmith_project,
-            extra={
-                "visit_id": "V004",
-                "failure_mode": failure_mode,
-                "error_type": error_type,
-                "error_message": error_msg,
-                "root_cause": (
-                    "Attempted to double-book technician T1 on MORNING_09_12 already occupied by V001; "
-                    "rejected atomically by UNIQUE (technician_id, visit_date, slot_code)."
-                    if failure_mode == "db_double_booking"
-                    else "LLM returned invalid schema payload missing required enum field; rejected by Pydantic validator."
-                ),
-                "remediation": (
-                    "In normal execution, decision_agent catches SlotConflictError, computes open alternative slots, "
-                    "and escalates gracefully to human_handoff without crashing."
-                    if failure_mode == "db_double_booking"
-                    else "In normal execution, extractor retries once and falls back to deterministic safety guardrails."
-                ),
-            },
-        )
-        (traces_dir / "failed_trace.json").write_text(
-            json.dumps(fail_doc, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        db.close()
+            # ── 2. Failed Trace (Controlled Failure: UNIQUE Constraint Double-Booking OR Parse Error) ──
+            fail_rec = LocalSpanRecorder(f"failed_voice_visit_{failure_mode}")
+            ctx4 = db.get_visit_context("V004")
+            fail_state = {
+                "session_id": f"TRACE-FAIL-{uuid.uuid4().hex[:6]}",
+                "visit_id": ctx4["visit_id"],
+                "customer_id": ctx4["customer_id"],
+                "customer_name": ctx4["customer_name"],
+                "phone": ctx4["phone"],
+                "visit_date": ctx4["visit_date"],
+                "zone": ctx4["zone"],
+                "appliance_type": ctx4["appliance_type"],
+                "reported_issue": ctx4.get("reported_issue") or "",
+                "requested_slot_code": ctx4["requested_slot_code"],
+                "original_tech_id": ctx4.get("original_tech_id"),
+                "customer_landmark_default": ctx4.get("customer_landmark"),
+                "dtmf_sequence": ["1"],
+                "customer_reply": "AC cooling nahi ho raha, Green Park ke samne, subah 9 se 12 baje.",
+                "force_failure": failure_mode,
+                "rag_interactions": [],
+                "transcript": [],
+                "agent_logs": [],
+                "alternative_slots": [],
+                "routed_to_human": False,
+                "dnd_opt_out": False,
+                "llm_mode": graph.extractor.llm_mode,
+            }
+            error_type = ""
+            error_msg = ""
+            try:
+                graph.graph.invoke(
+                    fail_state,
+                    config={
+                        "run_name": f"FAILED_TRACE_V004_{failure_mode.upper()}",
+                        "tags": ["assignment-trace", "status:error", failure_mode],
+                        "callbacks": [fail_rec],
+                    },
+                )
+            except Exception as exc:
+                error_type = type(exc).__name__
+                error_msg = str(exc)
+
+            fail_doc = fail_rec.to_dict(
+                status="error",
+                langsmith_uploaded=langsmith_enabled,
+                project=settings.langsmith_project,
+                extra={
+                    "visit_id": "V004",
+                    "failure_mode": failure_mode,
+                    "error_type": error_type,
+                    "error_message": error_msg,
+                    "root_cause": (
+                        "Attempted to double-book technician T1 on MORNING_09_12 already occupied by V001; "
+                        "rejected atomically by UNIQUE (technician_id, visit_date, slot_code)."
+                        if failure_mode == "db_double_booking"
+                        else "LLM returned invalid schema payload missing required enum field; rejected by Pydantic validator."
+                    ),
+                    "remediation": (
+                        "In normal execution, decision_agent catches SlotConflictError, computes open alternative slots, "
+                        "and escalates gracefully to human_handoff without crashing."
+                        if failure_mode == "db_double_booking"
+                        else "In normal execution, extractor retries once and falls back to deterministic safety guardrails."
+                    ),
+                },
+            )
+            (traces_dir / "failed_trace.json").write_text(
+                json.dumps(fail_doc, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+        finally:
+            db.close()
+            mongo.close()
 
     return {
         "langsmith_uploaded": langsmith_enabled,

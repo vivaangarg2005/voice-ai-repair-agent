@@ -6,7 +6,9 @@ JSON documents locally in JSONL format with dot-notation filter query support.
 
 from __future__ import annotations
 
+import copy
 import json
+import os
 from pathlib import Path
 from typing import Any, Optional, Protocol
 
@@ -56,7 +58,10 @@ class LocalMongoDocumentStore:
 
     def _flush(self) -> None:
         text = "\n".join(json.dumps(d, ensure_ascii=False) for d in self._docs)
-        self.jsonl_path.write_text((text + "\n") if text else "", encoding="utf-8")
+        content = (text + "\n") if text else ""
+        tmp_path = self.jsonl_path.with_suffix(self.jsonl_path.suffix + ".tmp")
+        tmp_path.write_text(content, encoding="utf-8")
+        os.replace(tmp_path, self.jsonl_path)
 
     def close(self) -> None:
         pass
@@ -67,8 +72,9 @@ class LocalMongoDocumentStore:
 
     def save_call_session(self, doc: dict[str, Any]) -> str:
         session_id = doc["session_id"]
+        clean = json.loads(json.dumps(doc, ensure_ascii=False, default=str))
         self._docs = [d for d in self._docs if d.get("session_id") != session_id]
-        self._docs.append(json.loads(json.dumps(doc, ensure_ascii=False, default=str)))
+        self._docs.append(clean)
         self._flush()
         return session_id
 
@@ -76,7 +82,7 @@ class LocalMongoDocumentStore:
         results = []
         for doc in self._docs:
             if all(_get_nested(doc, k) == v for k, v in query.items()):
-                results.append(doc)
+                results.append(copy.deepcopy(doc))
         return results
 
     def find_human_handoffs(self, visit_date: Optional[str] = None) -> list[dict[str, Any]]:
@@ -91,7 +97,7 @@ class LocalMongoDocumentStore:
         return matches[-1] if matches else None
 
     def all_sessions(self) -> list[dict[str, Any]]:
-        return list(self._docs)
+        return copy.deepcopy(self._docs)
 
     def get_human_handoff_mongo_query(self) -> str:
         return """db.call_sessions.find(
@@ -114,6 +120,7 @@ class MongoDocumentStore:
         self.col.create_index([("session_id", ASCENDING)], unique=True)
         self.col.create_index([("routed_to_human", ASCENDING), ("handoff_priority", ASCENDING), ("created_at", DESCENDING)])
         self.col.create_index([("visit_id", ASCENDING), ("visit_date", ASCENDING)])
+        self.col.create_index([("extracted_json.is_urgent", ASCENDING)])
 
     def close(self) -> None:
         self.client.close()

@@ -758,7 +758,7 @@
           <td class="nowrap">${esc(v.appliance_type)}</td>
           <td class="mono nowrap">${esc(v.requested_slot_code)}</td>
           <td class="nowrap">${pill(v.status)}</td>
-          <td class="nowrap">${v.needs_human_review ? pill('P2_UNCLEAR', 'YES') : pill('CANCELLED', 'No')}</td>
+          <td class="nowrap">${v.needs_human_review ? pill(v.priority === 'P0_SAFETY' || v.priority === 'P1_URGENT' ? v.priority : 'P2_UNCLEAR', 'YES') : pill('CANCELLED', 'No')}</td>
         </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No visits loaded.</td></tr>';
 
       document.getElementById('tbl-waitlist').innerHTML = s.waitlist.map(w => `

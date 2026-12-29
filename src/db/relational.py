@@ -99,10 +99,10 @@ CREATE TABLE IF NOT EXISTS final_schedule (
     visit_date          TEXT NOT NULL,
     technician_id       TEXT NOT NULL REFERENCES technicians(technician_id),
     slot_code           TEXT NOT NULL REFERENCES time_slots(slot_code),
-    visit_id            TEXT NOT NULL,
+    visit_id            TEXT NOT NULL REFERENCES visits(visit_id),
     customer_id         TEXT NOT NULL REFERENCES customers(customer_id),
     source              TEXT NOT NULL CHECK (source IN ('BOOKED_CONFIRMED', 'BOOKED_RESCHEDULED', 'WAITLIST_PROMOTED')),
-    waitlist_id         TEXT,
+    waitlist_id         TEXT REFERENCES waitlist(waitlist_id),
     appliance_type      TEXT NOT NULL,
     landmark            TEXT,
     problem_summary     TEXT,
@@ -166,12 +166,15 @@ class RelationalStore(Protocol):
         appliance_type: str,
         slot_code: str,
         preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
     ) -> Optional[dict[str, Any]]: ...
     def find_alternative_slots(
         self,
         visit_date: str,
         appliance_type: str,
         exclude_slot: Optional[str] = None,
+        preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
     ) -> list[dict[str, str]]: ...
     def assign_schedule_slot(
         self,
@@ -187,7 +190,9 @@ class RelationalStore(Protocol):
         problem_summary: Optional[str],
         decision_reason: str,
         waitlist_id: Optional[str] = None,
+        replace_existing: bool = False,
     ) -> None: ...
+    def release_schedule_slot(self, visit_id: str) -> bool: ...
     def get_waitlist(self, visit_date: str) -> list[dict[str, Any]]: ...
     def promote_waitlist_entry(
         self,
@@ -411,14 +416,21 @@ class SQLiteRelationalStore:
         for r in rows:
             d = dict(r)
             d["skills"] = json.loads(d.pop("skills_json"))
+            d["active"] = bool(d["active"])
             out.append(d)
         return out
 
-    def _occupied_pairs(self, visit_date: str) -> set[tuple[str, str]]:
-        rows = self.conn.execute(
-            "SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = ?",
-            (visit_date,),
-        ).fetchall()
+    def _occupied_pairs(self, visit_date: str, exclude_visit_id: Optional[str] = None) -> set[tuple[str, str]]:
+        if exclude_visit_id:
+            rows = self.conn.execute(
+                "SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = ? AND visit_id != ?",
+                (visit_date, exclude_visit_id),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = ?",
+                (visit_date,),
+            ).fetchall()
         return {(r["technician_id"], r["slot_code"]) for r in rows}
 
     def find_available_technician(
@@ -427,8 +439,9 @@ class SQLiteRelationalStore:
         appliance_type: str,
         slot_code: str,
         preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
     ) -> Optional[dict[str, Any]]:
-        occupied = self._occupied_pairs(visit_date)
+        occupied = self._occupied_pairs(visit_date, exclude_visit_id=exclude_visit_id)
         candidates = []
         for tech in self.get_technicians():
             if appliance_type not in tech["skills"]:
@@ -447,10 +460,13 @@ class SQLiteRelationalStore:
         visit_date: str,
         appliance_type: str,
         exclude_slot: Optional[str] = None,
+        preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
     ) -> list[dict[str, str]]:
-        occupied = self._occupied_pairs(visit_date)
+        occupied = self._occupied_pairs(visit_date, exclude_visit_id=exclude_visit_id)
         slots = self.conn.execute("SELECT slot_code, display_label FROM time_slots ORDER BY start_hour").fetchall()
         techs = [t for t in self.get_technicians() if appliance_type in t["skills"]]
+        techs.sort(key=lambda t: (0 if (preferred_zone and t["primary_zone"] == preferred_zone) else 1, t["technician_id"]))
         alternatives: list[dict[str, str]] = []
         for s in slots:
             sc = s["slot_code"]
@@ -470,6 +486,11 @@ class SQLiteRelationalStore:
                     break
         return alternatives
 
+    def release_schedule_slot(self, visit_id: str) -> bool:
+        with self.conn:
+            cur = self.conn.execute("DELETE FROM final_schedule WHERE visit_id = ?", (visit_id,))
+        return cur.rowcount > 0
+
     def assign_schedule_slot(
         self,
         *,
@@ -484,9 +505,12 @@ class SQLiteRelationalStore:
         problem_summary: Optional[str],
         decision_reason: str,
         waitlist_id: Optional[str] = None,
+        replace_existing: bool = False,
     ) -> None:
         try:
             with self.conn:
+                if replace_existing:
+                    self.conn.execute("DELETE FROM final_schedule WHERE visit_id = ?", (visit_id,))
                 self.conn.execute(
                     """
                     INSERT INTO final_schedule (
@@ -511,9 +535,16 @@ class SQLiteRelationalStore:
                     ),
                 )
         except sqlite3.IntegrityError as exc:
-            raise SlotConflictError(
-                f"Double-booking blocked by UNIQUE constraint (technician={technician_id}, date={visit_date}, slot={slot_code}): {exc}"
-            ) from exc
+            msg = str(exc)
+            if "final_schedule.technician_id" in msg and "final_schedule.slot_code" in msg:
+                raise SlotConflictError(
+                    f"Double-booking blocked by UNIQUE constraint (technician={technician_id}, date={visit_date}, slot={slot_code}): {exc}"
+                ) from exc
+            if "final_schedule.visit_id" in msg:
+                raise SlotConflictError(
+                    f"Visit {visit_id} is already assigned a slot (UNIQUE visit_id): {exc}"
+                ) from exc
+            raise
 
     def get_waitlist(self, visit_date: str) -> list[dict[str, Any]]:
         rows = self.conn.execute(
@@ -600,6 +631,7 @@ class SQLiteRelationalStore:
         return promoted_visit_id
 
     def get_schedule_demo_sql(self, visit_date: str) -> str:
+        safe_date = visit_date.replace("'", "''")
         return f"""SELECT
     t.technician_id,
     t.full_name AS technician_name,
@@ -616,11 +648,33 @@ FROM final_schedule fs
 JOIN technicians t ON t.technician_id = fs.technician_id
 JOIN time_slots ts ON ts.slot_code = fs.slot_code
 JOIN customers c   ON c.customer_id = fs.customer_id
-WHERE fs.visit_date = '{visit_date}'
+WHERE fs.visit_date = '{safe_date}'
 ORDER BY t.technician_id, ts.start_hour;"""
 
     def get_tomorrow_schedule_by_technician(self, visit_date: str) -> list[dict[str, Any]]:
-        rows = self.conn.execute(self.get_schedule_demo_sql(visit_date)).fetchall()
+        rows = self.conn.execute(
+            """
+            SELECT
+                t.technician_id,
+                t.full_name AS technician_name,
+                t.primary_zone,
+                ts.slot_code,
+                ts.display_label AS time_window,
+                fs.visit_id,
+                c.full_name AS customer_name,
+                fs.appliance_type,
+                fs.landmark,
+                fs.source,
+                fs.decision_reason
+            FROM final_schedule fs
+            JOIN technicians t ON t.technician_id = fs.technician_id
+            JOIN time_slots ts ON ts.slot_code = fs.slot_code
+            JOIN customers c   ON c.customer_id = fs.customer_id
+            WHERE fs.visit_date = ?
+            ORDER BY t.technician_id, ts.start_hour
+            """,
+            (visit_date,),
+        ).fetchall()
         return [dict(r) for r in rows]
 
     def get_call_responses(self, visit_id: Optional[str] = None) -> list[dict[str, Any]]:
@@ -636,7 +690,12 @@ ORDER BY t.technician_id, ts.start_hour;"""
         rows = self.conn.execute(
             "SELECT customer_id, full_name, phone, dnd_opt_out, dnd_opt_out_at, dnd_reason FROM customers WHERE dnd_opt_out = 1"
         ).fetchall()
-        return [dict(r) for r in rows]
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["dnd_opt_out"] = bool(d["dnd_opt_out"])
+            out.append(d)
+        return out
 
 
 class PostgresRelationalStore:
@@ -684,8 +743,8 @@ class PostgresRelationalStore:
                 )
             for wl in mock_data["waitlist"]:
                 cur.execute(
-                    "INSERT INTO waitlist (waitlist_id, customer_id, visit_date, appliance_type, reported_issue, preferred_slot_code, zone, priority_rank) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (wl["waitlist_id"], wl["customer_id"], visit_date, wl["appliance_type"], wl["reported_issue"], wl["preferred_slot_code"], wl["zone"], wl["priority_rank"]),
+                    "INSERT INTO waitlist (waitlist_id, customer_id, visit_date, appliance_type, reported_issue, preferred_slot_code, zone, priority_rank, allow_alternate_slot) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (wl["waitlist_id"], wl["customer_id"], visit_date, wl["appliance_type"], wl["reported_issue"], wl["preferred_slot_code"], wl["zone"], wl["priority_rank"], bool(wl.get("allow_alternate_slot", True))),
                 )
         self.conn.commit()
 
@@ -801,13 +860,26 @@ class PostgresRelationalStore:
             out.append(d)
         return out
 
-    def _occupied_pairs(self, visit_date: str) -> set[tuple[str, str]]:
+    def _occupied_pairs(self, visit_date: str, exclude_visit_id: Optional[str] = None) -> set[tuple[str, str]]:
         with self.conn.cursor() as cur:
-            cur.execute("SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = %s", (visit_date,))
+            if exclude_visit_id:
+                cur.execute(
+                    "SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = %s AND visit_id != %s",
+                    (visit_date, exclude_visit_id),
+                )
+            else:
+                cur.execute("SELECT technician_id, slot_code FROM final_schedule WHERE visit_date = %s", (visit_date,))
             return {(r["technician_id"], r["slot_code"]) for r in cur.fetchall()}
 
-    def find_available_technician(self, visit_date: str, appliance_type: str, slot_code: str, preferred_zone: Optional[str] = None) -> Optional[dict[str, Any]]:
-        occupied = self._occupied_pairs(visit_date)
+    def find_available_technician(
+        self,
+        visit_date: str,
+        appliance_type: str,
+        slot_code: str,
+        preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
+    ) -> Optional[dict[str, Any]]:
+        occupied = self._occupied_pairs(visit_date, exclude_visit_id=exclude_visit_id)
         candidates = [
             (0 if (preferred_zone and t["primary_zone"] == preferred_zone) else 1, t["technician_id"], t)
             for t in self.get_technicians()
@@ -818,12 +890,20 @@ class PostgresRelationalStore:
         candidates.sort(key=lambda x: (x[0], x[1]))
         return candidates[0][2]
 
-    def find_alternative_slots(self, visit_date: str, appliance_type: str, exclude_slot: Optional[str] = None) -> list[dict[str, str]]:
-        occupied = self._occupied_pairs(visit_date)
+    def find_alternative_slots(
+        self,
+        visit_date: str,
+        appliance_type: str,
+        exclude_slot: Optional[str] = None,
+        preferred_zone: Optional[str] = None,
+        exclude_visit_id: Optional[str] = None,
+    ) -> list[dict[str, str]]:
+        occupied = self._occupied_pairs(visit_date, exclude_visit_id=exclude_visit_id)
         with self.conn.cursor() as cur:
             cur.execute("SELECT slot_code, display_label FROM time_slots ORDER BY start_hour")
             slots = cur.fetchall()
         techs = [t for t in self.get_technicians() if appliance_type in t["skills"]]
+        techs.sort(key=lambda t: (0 if (preferred_zone and t["primary_zone"] == preferred_zone) else 1, t["technician_id"]))
         out: list[dict[str, str]] = []
         for s in slots:
             if s["slot_code"] == exclude_slot:
@@ -833,6 +913,13 @@ class PostgresRelationalStore:
                     out.append({"slot_code": s["slot_code"], "display_label": s["display_label"], "technician_id": t["technician_id"], "technician_name": t["full_name"], "zone": t["primary_zone"]})
                     break
         return out
+
+    def release_schedule_slot(self, visit_id: str) -> bool:
+        with self.conn.cursor() as cur:
+            cur.execute("DELETE FROM final_schedule WHERE visit_id = %s", (visit_id,))
+            released = cur.rowcount > 0
+        self.conn.commit()
+        return released
 
     def assign_schedule_slot(
         self,
@@ -848,9 +935,12 @@ class PostgresRelationalStore:
         problem_summary: Optional[str],
         decision_reason: str,
         waitlist_id: Optional[str] = None,
+        replace_existing: bool = False,
     ) -> None:
         try:
             with self.conn.cursor() as cur:
+                if replace_existing:
+                    cur.execute("DELETE FROM final_schedule WHERE visit_id = %s", (visit_id,))
                 cur.execute(
                     """
                     INSERT INTO final_schedule (
@@ -863,6 +953,8 @@ class PostgresRelationalStore:
             self.conn.commit()
         except self._psycopg.errors.UniqueViolation as exc:
             self.conn.rollback()
+            if "uq_schedule_visit" in str(exc):
+                raise SlotConflictError(f"Visit {visit_id} is already assigned a slot (uq_schedule_visit): {exc}") from exc
             raise SlotConflictError(
                 f"Double-booking blocked by PostgreSQL UNIQUE constraint ({technician_id}, {visit_date}, {slot_code}): {exc}"
             ) from exc
@@ -879,7 +971,8 @@ class PostgresRelationalStore:
             )
             rows = cur.fetchall()
         for r in rows:
-            r["allow_alternate_slot"] = True
+            r["allow_alternate_slot"] = bool(r.get("allow_alternate_slot", True))
+            r["dnd_opt_out"] = bool(r["dnd_opt_out"])
             r["visit_date"] = str(r["visit_date"])
         return [dict(r) for r in rows]
 
@@ -911,6 +1004,7 @@ class PostgresRelationalStore:
         return promoted_visit_id
 
     def get_schedule_demo_sql(self, visit_date: str) -> str:
+        safe_date = visit_date.replace("'", "''")
         return f"""SELECT
     t.technician_id,
     t.full_name AS technician_name,
@@ -927,12 +1021,34 @@ FROM final_schedule fs
 JOIN technicians t ON t.technician_id = fs.technician_id
 JOIN time_slots ts ON ts.slot_code = fs.slot_code
 JOIN customers c   ON c.customer_id = fs.customer_id
-WHERE fs.visit_date = DATE '{visit_date}'
+WHERE fs.visit_date = DATE '{safe_date}'
 ORDER BY t.technician_id, ts.start_hour;"""
 
     def get_tomorrow_schedule_by_technician(self, visit_date: str) -> list[dict[str, Any]]:
         with self.conn.cursor() as cur:
-            cur.execute(self.get_schedule_demo_sql(visit_date))
+            cur.execute(
+                """
+                SELECT
+                    t.technician_id,
+                    t.full_name AS technician_name,
+                    t.primary_zone,
+                    ts.slot_code,
+                    ts.display_label AS time_window,
+                    fs.visit_id,
+                    c.full_name AS customer_name,
+                    fs.appliance_type,
+                    fs.landmark,
+                    fs.source,
+                    fs.decision_reason
+                FROM final_schedule fs
+                JOIN technicians t ON t.technician_id = fs.technician_id
+                JOIN time_slots ts ON ts.slot_code = fs.slot_code
+                JOIN customers c   ON c.customer_id = fs.customer_id
+                WHERE fs.visit_date = %s
+                ORDER BY t.technician_id, ts.start_hour
+                """,
+                (visit_date,),
+            )
             return [dict(r) for r in cur.fetchall()]
 
     def get_call_responses(self, visit_id: Optional[str] = None) -> list[dict[str, Any]]:

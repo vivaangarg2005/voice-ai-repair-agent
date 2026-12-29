@@ -67,24 +67,33 @@ def cmd_demo() -> None:
         t3.add_row(row["technician_id"], row["technician_name"], row["slot_code"], row["time_window"], row["visit_id"], row["customer_name"], row["appliance_type"], row["source"])
     console.print(t3)
 
-    # 4. Double-booking constraint proof
+    # 4. Double-booking constraint proof (uses an occupied slot + existing unscheduled visit so FK passes too)
     console.print("\n[bold cyan]4. Double-Booking Prevention Test (UNIQUE Constraint)[/bold cyan]")
-    try:
-        db.assign_schedule_slot(
-            visit_date=settings.visit_date,
-            technician_id="T1",
-            slot_code="MORNING_09_12",
-            visit_id="V_DUP_PROOF",
-            customer_id="C001",
-            source="BOOKED_CONFIRMED",
-            appliance_type="AC",
-            landmark="Duplicate test",
-            problem_summary="Attempt double-book",
-            decision_reason="Should fail",
-        )
-        console.print("[red]ERROR: Double-booking was unexpectedly allowed![/red]")
-    except SlotConflictError as exc:
-        console.print(f"[green]BLOCKED SUCCESSFULLY:[/green] {exc}")
+    scheduled_ids = {r["visit_id"] for r in result["schedule_by_technician"]}
+    unscheduled = next(
+        (v for v in db.list_visits(settings.visit_date) if v["visit_id"] not in scheduled_ids),
+        None,
+    )
+    target_row = result["schedule_by_technician"][0] if result["schedule_by_technician"] else None
+    if target_row and unscheduled:
+        try:
+            db.assign_schedule_slot(
+                visit_date=settings.visit_date,
+                technician_id=target_row["technician_id"],
+                slot_code=target_row["slot_code"],
+                visit_id=unscheduled["visit_id"],
+                customer_id=unscheduled["customer_id"],
+                source="BOOKED_CONFIRMED",
+                appliance_type=unscheduled["appliance_type"],
+                landmark="Duplicate test",
+                problem_summary="Attempt double-book",
+                decision_reason="Should fail",
+            )
+            console.print("[red]ERROR: Double-booking was unexpectedly allowed![/red]")
+        except SlotConflictError as exc:
+            console.print(f"[green]BLOCKED SUCCESSFULLY:[/green] {exc}")
+    else:
+        console.print("[yellow]Skipped double-booking test (no occupied slot + unscheduled visit pair available).[/yellow]")
 
     # 5. MongoDB Demo Query: Cases Sent to a Human
     console.print("\n[bold cyan]5. Demo MongoDB Query — Cases Sent to a Human[/bold cyan]")

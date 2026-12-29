@@ -150,9 +150,52 @@ class RepairVoiceGraph:
         transcript: list[dict[str, Any]] = []
         logs: list[dict[str, Any]] = []
 
+        # Helper to trigger P0 safety interrupt cleanly when detail_agent won't run
+        def _safety_interrupt_response(
+            dtmf_digit: Optional[str],
+            attempt_num: int,
+            hazard_reason: str,
+        ) -> dict[str, Any]:
+            lang = detect_language(raw_reply)
+            transcript.append(_turn("customer", raw_reply, {"stage": "early_safety"}))
+            transcript.append(_turn("agent", SAFETY_INSTRUCTION, {"stage": "safety_alert", "priority": "P0_SAFETY"}))
+            self.db.release_schedule_slot(visit_id)
+            if check_dnd(raw_reply):
+                self.db.mark_customer_dnd(customer_id, reason=f"Customer requested DND alongside safety alert: '{raw_reply}'")
+            self.db.record_call_response(
+                session_id=session_id,
+                visit_id=visit_id,
+                customer_id=customer_id,
+                attempt_number=attempt_num,
+                dtmf_digit=dtmf_digit,
+                response_type="SAFETY_ALERT",
+                agent_reply=SAFETY_INSTRUCTION,
+                customer_utterance=raw_reply,
+                language_detected=lang,
+                idempotency_key=f"{session_id}:att{attempt_num}:safety",
+            )
+            logs.append(_log("calling_agent", "safety_interrupt", hazard_reason))
+            return {
+                "call_outcome": "URGENT_SAFETY",
+                "attempts_used": attempt_num,
+                "language_detected": lang,
+                "dnd_opt_out": check_dnd(raw_reply),
+                "routed_to_human": True,
+                "handoff_priority": "P0_SAFETY",
+                "handoff_reason": hazard_reason,
+                "final_status": "HUMAN_HANDOFF_URGENT",
+                "final_customer_message": SAFETY_INSTRUCTION,
+                "one_line_reason": f"P0 safety escalation: {hazard_reason.rstrip('.')}. Do not wait for routine slot.",
+                "next_route": "human_handoff",
+                "transcript": transcript,
+                "agent_logs": logs,
+            }
+
         # Compliance check BEFORE dialing: never call a DND-opted-out customer
         if self.db.is_customer_dnd(customer_id):
             msg = "Call suppressed: customer is on the Do-Not-Call (DND) list."
+            self.db.release_schedule_slot(visit_id)
+            self.db.update_visit_status(visit_id, status="DND_OPT_OUT", needs_human_review=False, priority="NORMAL")
             self.db.record_call_response(
                 session_id=session_id,
                 visit_id=visit_id,
@@ -176,27 +219,46 @@ class RepairVoiceGraph:
                 "agent_logs": logs,
             }
 
+        dtmf_seq = [str(x).strip().lower() for x in (state.get("dtmf_sequence") or [])]
+        raw_first_key = dtmf_seq[0] if dtmf_seq else None
+        clean_first_digit = raw_first_key if raw_first_key and raw_first_key not in ("no_answer", "timeout", "none", "") else None
+
+        # Utterance-level immediate safety check when DTMF won't reach detail_agent (no DTMF)
+        if not dtmf_seq:
+            early_hazard = check_safety_urgent(raw_reply)
+            if early_hazard:
+                prompt = IVR_PROMPT.format(name=customer_name, appliance=appliance, date=visit_date)
+                transcript.append(_turn("agent", prompt, {"stage": "ivr_greeting"}))
+                return _safety_interrupt_response(None, 1, early_hazard)
+
         # Utterance-level immediate DND check (e.g., Case 8 said straight away)
         if check_dnd(raw_reply):
+            early_hazard = check_safety_urgent(raw_reply)
+            if early_hazard:
+                prompt = IVR_PROMPT.format(name=customer_name, appliance=appliance, date=visit_date)
+                transcript.append(_turn("agent", prompt, {"stage": "ivr_greeting"}))
+                return _safety_interrupt_response(clean_first_digit, 1, early_hazard)
             prompt = IVR_PROMPT.format(name=customer_name, appliance=appliance, date=visit_date)
             transcript.append(_turn("agent", prompt, {"stage": "ivr_greeting"}))
             transcript.append(_turn("customer", raw_reply, {"stage": "immediate_dnd"}))
+            self.db.release_schedule_slot(visit_id)
             self.db.mark_customer_dnd(customer_id, reason=f"Customer requested DND: '{raw_reply}'")
             reply = (
                 "Understood. I have immediately added your number to our Do-Not-Call list. "
                 "We will not call you again regarding this visit. Thank you."
             )
             transcript.append(_turn("agent", reply, {"stage": "dnd_confirm"}))
+            lang = detect_language(raw_reply)
             self.db.record_call_response(
                 session_id=session_id,
                 visit_id=visit_id,
                 customer_id=customer_id,
                 attempt_number=1,
-                dtmf_digit=(state.get("dtmf_sequence") or [None])[0],
+                dtmf_digit=clean_first_digit,
                 response_type="DND_OPT_OUT",
                 agent_reply=reply,
                 customer_utterance=raw_reply,
-                language_detected=detect_language(raw_reply),
+                language_detected=lang,
                 idempotency_key=f"{session_id}:att1:dnd",
             )
             self.db.update_visit_status(visit_id, status="DND_OPT_OUT", needs_human_review=False, priority="NORMAL")
@@ -207,7 +269,7 @@ class RepairVoiceGraph:
                 "final_status": "DND_OPT_OUT",
                 "routed_to_human": False,
                 "attempts_used": 1,
-                "language_detected": detect_language(raw_reply),
+                "language_detected": lang,
                 "one_line_reason": "Customer requested Do-Not-Call; permanently suppressed and slot released.",
                 "final_customer_message": reply,
                 "next_route": "persist_session",
@@ -215,38 +277,6 @@ class RepairVoiceGraph:
                 "agent_logs": logs,
             }
 
-        # Immediate safety hazard blurted before DTMF menu completes
-        early_hazard = check_safety_urgent(raw_reply) if not state.get("dtmf_sequence") else None
-        if early_hazard:
-            prompt = IVR_PROMPT.format(name=customer_name, appliance=appliance, date=visit_date)
-            transcript.append(_turn("agent", prompt, {"stage": "ivr_greeting"}))
-            transcript.append(_turn("customer", raw_reply, {"stage": "early_safety"}))
-            self.db.record_call_response(
-                session_id=session_id,
-                visit_id=visit_id,
-                customer_id=customer_id,
-                attempt_number=1,
-                dtmf_digit=None,
-                response_type="SAFETY_ALERT",
-                agent_reply=SAFETY_INSTRUCTION,
-                customer_utterance=raw_reply,
-                language_detected=detect_language(raw_reply),
-                idempotency_key=f"{session_id}:att1:safety",
-            )
-            logs.append(_log("calling_agent", "safety_interrupt", early_hazard))
-            return {
-                "call_outcome": "URGENT_SAFETY",
-                "routed_to_human": True,
-                "handoff_priority": "P0_SAFETY",
-                "handoff_reason": early_hazard,
-                "final_customer_message": SAFETY_INSTRUCTION,
-                "one_line_reason": f"P0 safety escalation: {early_hazard}",
-                "next_route": "human_handoff",
-                "transcript": transcript,
-                "agent_logs": logs,
-            }
-
-        dtmf_seq = [str(x).strip().lower() for x in (state.get("dtmf_sequence") or [])]
         if not dtmf_seq:
             dtmf_seq = ["no_answer"]
 
@@ -288,6 +318,24 @@ class RepairVoiceGraph:
                 }
 
             if raw_key == "2":
+                # Safety check: pressing 2 while reporting burning smell/smoke MUST still trigger P0 safety!
+                cancel_hazard = check_safety_urgent(raw_reply)
+                if cancel_hazard:
+                    self.db.record_call_response(
+                        session_id=session_id,
+                        visit_id=visit_id,
+                        customer_id=customer_id,
+                        attempt_number=idx,
+                        dtmf_digit="2",
+                        response_type="CANCELLED",
+                        agent_reply="Escalating immediately due to reported safety hazard.",
+                        customer_utterance=raw_reply,
+                        language_detected=detect_language(raw_reply),
+                        idempotency_key=f"{session_id}:att{idx}:2",
+                    )
+                    transcript.append(_turn("customer", f"Pressed 2 (Cancel) — {raw_reply}", {"dtmf": "2"}))
+                    return _safety_interrupt_response("2", idx + 1, cancel_hazard)
+
                 reply = (
                     "Got it, I have cancelled tomorrow's repair visit with no cancellation fee. "
                     "Your slot will be freed for another customer. Call us anytime to rebook."
@@ -369,6 +417,10 @@ class RepairVoiceGraph:
                 transcript.append(_turn("agent", reply, {"stage": "no_answer_policy"}))
                 logs.append(_log("calling_agent", "no_answer", f"Attempt {idx}: no answer saved to DB."))
                 if is_last:
+                    hazard = check_safety_urgent(raw_reply)
+                    if hazard:
+                        return _safety_interrupt_response(None, attempts + 1, hazard)
+                    self.db.release_schedule_slot(visit_id)
                     return {
                         "call_outcome": "NO_ANSWER",
                         "dtmf_intent": "NO_ANSWER",
@@ -385,10 +437,11 @@ class RepairVoiceGraph:
             else:
                 wrong_count += 1
                 is_last = idx == len(dtmf_seq) or wrong_count >= self.settings.max_wrong_key_retries
+                times_word = "once" if wrong_count == 1 else ("twice" if wrong_count == 2 else f"{wrong_count} times")
                 reply = (
                     f"Sorry, '{raw_key}' is not a valid option. Please press 1 to confirm, 2 to cancel, or 3 to reschedule."
                     if not is_last
-                    else f"You pressed '{raw_key}' (invalid option) twice. I am saving this response and connecting "
+                    else f"You pressed '{raw_key}' (invalid option) {times_word}. I am saving this response and connecting "
                     "our support team to call you back and confirm your visit."
                 )
                 self.db.record_call_response(
@@ -405,6 +458,10 @@ class RepairVoiceGraph:
                 transcript.append(_turn("agent", reply, {"stage": "wrong_key_reprompt"}))
                 logs.append(_log("calling_agent", "wrong_key", f"Attempt {idx}: invalid digit '{raw_key}' saved to DB."))
                 if is_last:
+                    hazard = check_safety_urgent(raw_reply)
+                    if hazard:
+                        return _safety_interrupt_response(raw_key, attempts + 1, hazard)
+                    self.db.release_schedule_slot(visit_id)
                     return {
                         "call_outcome": "WRONG_KEY",
                         "dtmf_intent": "WRONG_KEY",
@@ -413,7 +470,7 @@ class RepairVoiceGraph:
                         "handoff_priority": "P3_WRONG_KEY",
                         "handoff_reason": f"Invalid DTMF key '{raw_key}' repeated {wrong_count}x; queued for human callback.",
                         "final_customer_message": reply,
-                        "one_line_reason": f"Repeated wrong key ('{raw_key}'); saved response, freed slot, routed to human callback.",
+                        "one_line_reason": f"Invalid key ('{raw_key}', {times_word}); saved response, freed slot, routed to human callback.",
                         "next_route": "human_handoff",
                         "transcript": transcript,
                         "agent_logs": logs,
@@ -452,26 +509,12 @@ class RepairVoiceGraph:
             )
         ]
 
-        # Priority 1: DND opt-out during follow-up
-        if details.dnd_requested or details.customer_intent == "DND_OPT_OUT":
-            self.db.mark_customer_dnd(state["customer_id"], reason=f"Opt-out during follow-up: '{raw_reply}'")
-            msg = "Understood. I've marked your number as Do-Not-Call and we will never call you again about this visit."
-            transcript.append(_turn("agent", msg, {"stage": "dnd_followup"}))
-            return {
-                "extracted_json": extracted,
-                "language_detected": details.language_detected,
-                "llm_mode": exec_mode,
-                "dnd_opt_out": True,
-                "call_outcome": "DND_OPT_OUT",
-                "next_route": "decision_agent",
-                "final_customer_message": msg,
-                "transcript": transcript,
-                "agent_logs": logs,
-            }
-
-        # Priority 2: Safety / burning smell / sparks / electric shock (Case 6)
+        # Priority 1: Safety / burning smell / sparks / electric shock (Case 6) — always beats DND/cancel
         if details.is_urgent or details.customer_intent == "URGENT_SAFETY":
             reason = details.urgency_reason or "Customer reported an urgent appliance safety hazard."
+            self.db.release_schedule_slot(state["visit_id"])
+            if details.dnd_requested:
+                self.db.mark_customer_dnd(state["customer_id"], reason=f"Opt-out alongside safety alert: '{raw_reply}'")
             self.db.record_call_response(
                 session_id=state["session_id"],
                 visit_id=state["visit_id"],
@@ -490,6 +533,7 @@ class RepairVoiceGraph:
                 "extracted_json": extracted,
                 "language_detected": details.language_detected,
                 "llm_mode": exec_mode,
+                "dnd_opt_out": bool(details.dnd_requested),
                 "routed_to_human": True,
                 "handoff_priority": "P0_SAFETY",
                 "handoff_reason": reason,
@@ -497,6 +541,36 @@ class RepairVoiceGraph:
                 "final_customer_message": SAFETY_INSTRUCTION,
                 "one_line_reason": f"P0 safety escalation: {reason.rstrip('.')}. Do not wait for routine slot.",
                 "next_route": "human_handoff",
+                "transcript": transcript,
+                "agent_logs": logs,
+            }
+
+        # Priority 2: DND opt-out during follow-up (e.g., paraphrased opt-out caught by LLM)
+        if details.dnd_requested or details.customer_intent == "DND_OPT_OUT":
+            self.db.release_schedule_slot(state["visit_id"])
+            self.db.mark_customer_dnd(state["customer_id"], reason=f"Opt-out during follow-up: '{raw_reply}'")
+            msg = "Understood. I've marked your number as Do-Not-Call and we will never call you again about this visit."
+            self.db.record_call_response(
+                session_id=state["session_id"],
+                visit_id=state["visit_id"],
+                customer_id=state["customer_id"],
+                attempt_number=state.get("attempts_used", 1) + 1,
+                dtmf_digit=None,
+                response_type="DND_OPT_OUT",
+                agent_reply=msg,
+                customer_utterance=raw_reply,
+                language_detected=details.language_detected,
+                idempotency_key=f"{state['session_id']}:detail:dnd",
+            )
+            transcript.append(_turn("agent", msg, {"stage": "dnd_followup"}))
+            return {
+                "extracted_json": extracted,
+                "language_detected": details.language_detected,
+                "llm_mode": exec_mode,
+                "dnd_opt_out": True,
+                "call_outcome": "DND_OPT_OUT",
+                "next_route": "decision_agent",
+                "final_customer_message": msg,
                 "transcript": transcript,
                 "agent_logs": logs,
             }
@@ -595,16 +669,23 @@ class RepairVoiceGraph:
         ]
 
         if rag_res.escalate_to_human:
+            esc_reason = rag_res.escalation_reason or "Question not covered in FAQ/price list."
+            is_repair_cost_gap = "repair cost" in esc_reason.lower()
+            one_line = (
+                "Asked repair cost not covered in KB; agent abstained honestly and escalated to human."
+                if is_repair_cost_gap
+                else f"Question outside FAQ/price list ({esc_reason.rstrip('.')}); abstained honestly and escalated to human."
+            )
             return {
                 "rag_interactions": [rag_record],
                 "rag_escalate": True,
-                "rag_escalation_reason": rag_res.escalation_reason,
+                "rag_escalation_reason": esc_reason,
                 "routed_to_human": True,
                 "handoff_priority": "P2_FAQ_GAP",
-                "handoff_reason": rag_res.escalation_reason or "Question not covered in FAQ/price list.",
+                "handoff_reason": esc_reason,
                 "final_status": "HUMAN_HANDOFF_FAQ",
                 "final_customer_message": rag_res.answer,
-                "one_line_reason": "Asked repair cost not covered in KB; agent abstained honestly and escalated to human.",
+                "one_line_reason": one_line,
                 "next_route": "human_handoff",
                 "transcript": transcript,
                 "agent_logs": logs,
@@ -612,6 +693,13 @@ class RepairVoiceGraph:
 
         # Question answered cleanly! Check if ambiguity still blocks auto-scheduling
         if extracted.get("is_ambiguous"):
+            clarify_msg = (
+                "To avoid technician delay, I still need an exact 3-hour slot "
+                "(9-12 Morning, 12-3 Afternoon, or 3-6 Evening). "
+                "I'm passing this to a human coordinator to confirm your exact time window."
+            )
+            combined_msg = f"{rag_res.answer} | {clarify_msg}"
+            transcript.append(_turn("agent", clarify_msg, {"stage": "ambiguity_handoff"}))
             return {
                 "rag_interactions": [rag_record],
                 "rag_escalate": False,
@@ -619,6 +707,7 @@ class RepairVoiceGraph:
                 "handoff_priority": "P2_UNCLEAR",
                 "handoff_reason": extracted.get("ambiguity_reason") or "Time slot still unclear after answering FAQ.",
                 "final_status": "HUMAN_HANDOFF_UNCLEAR",
+                "final_customer_message": combined_msg,
                 "one_line_reason": "FAQ answered from KB, but vague time slot still requires human confirmation.",
                 "next_route": "human_handoff",
                 "transcript": transcript,
@@ -646,13 +735,14 @@ class RepairVoiceGraph:
         transcript: list[dict[str, Any]] = []
 
         # Intentional failure hook for LangSmith failed-trace demonstration
+        # Uses the real existing visit_id so FK constraint passes and uq_technician_date_slot fires in BOTH SQLite & PostgreSQL.
         if state.get("force_failure") == "db_double_booking":
             logs.append(_log("decision_agent", "forced_conflict_test", "Attempting duplicate (T1, MORNING_09_12) insert."))
             self.db.assign_schedule_slot(
                 visit_date=visit_date,
                 technician_id="T1",
                 slot_code="MORNING_09_12",
-                visit_id=f"{visit_id}_DUP_DEMO",
+                visit_id=visit_id,
                 customer_id=customer_id,
                 source="BOOKED_CONFIRMED",
                 appliance_type=appliance,
@@ -663,6 +753,7 @@ class RepairVoiceGraph:
 
         # DND opt-out during detail step
         if state.get("dnd_opt_out") or outcome == "DND_OPT_OUT":
+            self.db.release_schedule_slot(visit_id)
             self.db.update_visit_status(visit_id, status="DND_OPT_OUT", needs_human_review=False, priority="NORMAL")
             reason = "Customer requested Do-Not-Call; permanently suppressed and slot released."
             logs.append(_log("decision_agent", "dnd_released", reason))
@@ -676,6 +767,7 @@ class RepairVoiceGraph:
 
         # Cancellation (DTMF 2 or Case 3 override after pressing 1)
         if outcome in ("CANCELLED", "OVERRIDE_CANCEL"):
+            self.db.release_schedule_slot(visit_id)
             self.db.update_visit_status(visit_id, status="CANCELLED", needs_human_review=False, priority="NORMAL")
             reason = (
                 "Pressed 1 then cancelled ('not at home'); visit cancelled and slot freed for waitlist."
@@ -698,11 +790,16 @@ class RepairVoiceGraph:
         is_reschedule = outcome == "RESCHEDULE" or (target_slot != state["requested_slot_code"])
         source = "BOOKED_RESCHEDULED" if is_reschedule else "BOOKED_CONFIRMED"
 
-        tech = self.db.find_available_technician(visit_date, appliance, target_slot, preferred_zone=zone)
+        tech = self.db.find_available_technician(
+            visit_date, appliance, target_slot, preferred_zone=zone, exclude_visit_id=visit_id
+        )
 
         if tech is None:
-            # Case 5: Requested slot is already full! Offer open alternatives & hand off.
-            alternatives = self.db.find_alternative_slots(visit_date, appliance, exclude_slot=target_slot)
+            # Case 5: Requested slot is already full! Release any old booking, offer open alternatives & hand off.
+            self.db.release_schedule_slot(visit_id)
+            alternatives = self.db.find_alternative_slots(
+                visit_date, appliance, exclude_slot=target_slot, preferred_zone=zone, exclude_visit_id=visit_id
+            )
             alt_text = (
                 ", ".join(f"{a['slot_code']} ({a['display_label']}, {a['technician_name']})" for a in alternatives)
                 if alternatives
@@ -740,10 +837,15 @@ class RepairVoiceGraph:
                 "agent_logs": logs,
             }
 
+        zone_note = (
+            f"{tech['primary_zone']} zone match"
+            if tech["primary_zone"] == zone
+            else f"cross-zone fallback: {tech['primary_zone']} tech for {zone} customer"
+        )
         reason = (
-            f"Rescheduled to {target_slot} and assigned {tech['technician_id']} ({tech['full_name']}, {tech['primary_zone']}) matching {appliance} skill."
+            f"Rescheduled to {target_slot} and assigned {tech['technician_id']} ({tech['full_name']}, {zone_note}) matching {appliance} skill."
             if is_reschedule
-            else f"Confirmed and assigned {tech['technician_id']} ({tech['full_name']}, {tech['primary_zone']}) for {target_slot} ({appliance})."
+            else f"Confirmed and assigned {tech['technician_id']} ({tech['full_name']}, {zone_note}) for {target_slot} ({appliance})."
         )
 
         try:
@@ -758,10 +860,31 @@ class RepairVoiceGraph:
                 landmark=landmark,
                 problem_summary=problem,
                 decision_reason=reason,
+                replace_existing=True,
             )
         except SlotConflictError as exc:
             # Concurrency safety net if another worker grabbed that exact slot milliseconds earlier
-            alternatives = self.db.find_alternative_slots(visit_date, appliance, exclude_slot=target_slot)
+            alternatives = self.db.find_alternative_slots(
+                visit_date, appliance, exclude_slot=target_slot, preferred_zone=zone, exclude_visit_id=visit_id
+            )
+            alt_text = (
+                ", ".join(f"{a['slot_code']} ({a['display_label']}, {a['technician_name']})" for a in alternatives)
+                if alternatives
+                else "none available tomorrow"
+            )
+            msg = (
+                f"Sorry, slot {SLOT_LABELS.get(target_slot, target_slot)} was just booked by another request. "
+                f"Available alternatives: {alt_text}. I'm passing this to our coordinator to lock your slot."
+            )
+            self.db.update_visit_status(
+                visit_id,
+                status="RESCHEDULE_NEEDED",
+                reported_issue=problem,
+                requested_slot_code=target_slot,
+                needs_human_review=True,
+                priority="P2_HIGH",
+            )
+            transcript.append(_turn("agent", msg, {"stage": "race_condition_alternatives", "alternatives": alternatives}))
             logs.append(_log("decision_agent", "race_condition_caught", str(exc)))
             return {
                 "final_status": "RESCHEDULE_NEEDED",
@@ -769,8 +892,10 @@ class RepairVoiceGraph:
                 "routed_to_human": True,
                 "handoff_priority": "P3_SLOT_CONFLICT",
                 "handoff_reason": f"Concurrent booking conflict blocked by DB UNIQUE constraint: {exc}",
+                "final_customer_message": msg,
                 "one_line_reason": f"Blocked race-condition double-booking on {tech['technician_id']} {target_slot}; sent to human.",
                 "next_route": "human_handoff",
+                "transcript": transcript,
                 "agent_logs": logs,
             }
 
@@ -825,6 +950,7 @@ class RepairVoiceGraph:
             "P3_SLOT_CONFLICT": ("RESCHEDULE_NEEDED", "P2_HIGH"),
         }
         visit_status, db_priority = status_map.get(priority, ("HUMAN_HANDOFF_UNCLEAR", "P2_HIGH"))
+        self.db.release_schedule_slot(visit_id)
         self.db.update_visit_status(
             visit_id,
             status=visit_status,

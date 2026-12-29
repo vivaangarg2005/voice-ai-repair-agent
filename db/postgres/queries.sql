@@ -24,13 +24,14 @@ JOIN customers c    ON c.customer_id   = fs.customer_id
 WHERE fs.visit_date = DATE '2026-12-29'
 ORDER BY t.technician_id, ts.start_hour;
 
--- 2. Double-booking prevention check (EXPECTED: ERROR duplicate key value violates unique constraint "uq_technician_date_slot")
+-- 2. Double-booking prevention check (uses existing unscheduled visit 'V005' to satisfy FK;
+--    EXPECTED: ERROR duplicate key value violates unique constraint "uq_technician_date_slot")
 INSERT INTO final_schedule (
     visit_date, technician_id, slot_code, visit_id, customer_id,
     source, appliance_type, decision_reason
 ) VALUES (
-    DATE '2026-12-29', 'T1', 'MORNING_09_12', 'V_DUPLICATE_TEST', 'C001',
-    'BOOKED_CONFIRMED', 'AC', 'Intentional conflict test — must be rejected by DB.'
+    DATE '2026-12-29', 'T1', 'MORNING_09_12', 'V005', 'C005',
+    'BOOKED_CONFIRMED', 'Microwave', 'Intentional conflict test — must be rejected by DB.'
 );
 
 -- 3. Audit: Waitlist promotions and freed-slot fills

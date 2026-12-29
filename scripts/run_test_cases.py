@@ -64,6 +64,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"Saved {len(saved_resp)} WRONG_KEY rows (dtmf='7') in call_responses; human callback queued.",
         })
         db.close()
+        mongo.close()
 
         # Case 2: Does not answer
         db, mongo, graph = _fresh_env(tmp, mock_data, "case2", force_mock)
@@ -89,6 +90,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"Saved {len(saved_resp)} NO_ANSWER rows; slot released per cutoff policy & SMS/callback queued.",
         })
         db.close()
+        mongo.close()
 
         # Case 3: Presses 1, then says "Actually, I will not be home"
         db, mongo, graph = _fresh_env(tmp, mock_data, "case3", force_mock)
@@ -115,6 +117,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"Visit V007 status={visit_row['status']}; NOT present in final_schedule (slot freed for waitlist).",
         })
         db.close()
+        mongo.close()
 
         # Case 4: Says "Come sometime after lunch, maybe"
         db, mongo, graph = _fresh_env(tmp, mock_data, "case4", force_mock)
@@ -146,18 +149,19 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"extracted_json.is_ambiguous={ext.get('is_ambiguous')}, slot_code={ext.get('slot_code')}; held out of final_schedule.",
         })
         db.close()
+        mongo.close()
 
         # Case 5: Asks for a slot that is already full
         db, mongo, graph = _fresh_env(tmp, mock_data, "case5", force_mock)
-        # Pre-fill ALL AC-skilled technicians (T1 & T3) for MORNING_09_12
+        # Pre-fill ALL AC-skilled technicians (T1 & T3) for MORNING_09_12 using real visits (FK-safe)
         db.assign_schedule_slot(
             visit_date=mock_data["visit_date"], technician_id="T1", slot_code="MORNING_09_12",
-            visit_id="V_PRE_1", customer_id="C011", source="BOOKED_CONFIRMED", appliance_type="AC",
+            visit_id="V004", customer_id="C004", source="BOOKED_CONFIRMED", appliance_type="AC",
             landmark="Pre-booked 1", problem_summary="Occupied AC slot", decision_reason="Seed full slot",
         )
         db.assign_schedule_slot(
             visit_date=mock_data["visit_date"], technician_id="T3", slot_code="MORNING_09_12",
-            visit_id="V_PRE_2", customer_id="C012", source="BOOKED_CONFIRMED", appliance_type="AC",
+            visit_id="V006", customer_id="C006", source="BOOKED_CONFIRMED", appliance_type="AC",
             landmark="Pre-booked 2", problem_summary="Occupied AC slot", decision_reason="Seed full slot",
         )
         out = graph.run_visit(
@@ -186,6 +190,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"T1 & T3 MORNING_09_12 pre-booked -> conflict caught, 0 double-bookings, offered {len(alts)} open alternative slots.",
         })
         db.close()
+        mongo.close()
 
         # Case 6: Reports a burning smell from the appliance
         db, mongo, graph = _fresh_env(tmp, mock_data, "case6", force_mock)
@@ -217,6 +222,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"P0_SAFETY alert saved; NOT booked in routine schedule; MongoDB routed_to_human=True.",
         })
         db.close()
+        mongo.close()
 
         # Case 7: Asks "How much will the repair cost?" (not in FAQ/price list)
         db, mongo, graph = _fresh_env(tmp, mock_data, "case7", force_mock)
@@ -248,6 +254,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"RAG answered={rag_first.get('answered')}, citations={rag_first.get('citations')}; honest abstention + human handoff.",
         })
         db.close()
+        mongo.close()
 
         # Case 8: Says "Do not call me again"
         db, mongo, graph = _fresh_env(tmp, mock_data, "case8", force_mock)
@@ -273,6 +280,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             "db_verification": f"customers.dnd_opt_out=TRUE for C010; follow-up redial outcome='{redial['call_outcome']}' (permanently blocked).",
         })
         db.close()
+        mongo.close()
 
     summary = {
         "total": len(results),

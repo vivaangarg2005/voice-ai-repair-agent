@@ -20,7 +20,7 @@
       "routed_to_human": true,
       "handoff_priority": "P3_WRONG_KEY",
       "agent_message": "You pressed '7' (invalid option) twice. I am saving this response and connecting our support team to call you back and confirm your visit.",
-      "one_line_reason": "Repeated wrong key ('7'); saved response, freed slot, routed to human callback.",
+      "one_line_reason": "Invalid key ('7', twice); saved response, freed slot, routed to human callback.",
       "db_verification": "Saved 2 WRONG_KEY rows (dtmf='7') in call_responses; human callback queued."
     },
     {
@@ -116,7 +116,7 @@
       "routed_to_human": true,
       "handoff_priority": "P0_SAFETY",
       "agent_message": "SAFETY ALERT: Please turn off the appliance and switch off the main power MCB immediately (only if safe to touch). Do NOT turn it back on or try to repair it yourself. If you see active fire or gas smell, call 112 right away. I am escalating this to our emergency human specialist right now.",
-      "one_line_reason": "P0 safety escalation: Burning smell reported from the appliance indicating potential fire or electrical hazard. Do not wait for routine slot.",
+      "one_line_reason": "P0 safety escalation: Burning smell reported from the appliance. Do not wait for routine slot.",
       "db_verification": "P0_SAFETY alert saved; NOT booked in routine schedule; MongoDB routed_to_human=True."
     },
     {

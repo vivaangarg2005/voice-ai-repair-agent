@@ -51,15 +51,25 @@ def fill_waitlist_slots(db: RelationalStore, visit_date: str) -> list[dict[str, 
         chosen_slot = pref_slot
 
         if tech is None and entry.get("allow_alternate_slot"):
-            alts = db.find_alternative_slots(visit_date, entry["appliance_type"], exclude_slot=pref_slot)
+            alts = db.find_alternative_slots(
+                visit_date,
+                entry["appliance_type"],
+                exclude_slot=pref_slot,
+                preferred_zone=entry["zone"],
+            )
             if alts:
                 chosen_slot = alts[0]["slot_code"]
                 tech = {"technician_id": alts[0]["technician_id"], "full_name": alts[0]["technician_name"], "primary_zone": alts[0]["zone"]}
 
         if tech is None:
+            qualifier = (
+                "no open slots left tomorrow"
+                if entry.get("allow_alternate_slot")
+                else "strict slot preference"
+            )
             reason = (
                 f"Preferred {pref_slot} is full for {entry['appliance_type']} "
-                "(strict slot preference); retained on priority waitlist."
+                f"({qualifier}); retained on priority waitlist."
             )
             decisions.append(
                 {
@@ -75,9 +85,14 @@ def fill_waitlist_slots(db: RelationalStore, visit_date: str) -> list[dict[str, 
             )
             continue
 
+        zone_note = (
+            f"{entry['zone']} zone"
+            if tech["primary_zone"] == entry["zone"]
+            else f"cross-zone fallback: {tech['primary_zone']} tech for {entry['zone']} customer"
+        )
         reason = (
             f"Promoted {entry['waitlist_id']} (rank #{entry['priority_rank']}) into freed "
-            f"{tech['technician_id']} ({tech['full_name']}) {chosen_slot} slot matching {entry['appliance_type']} & {tech['primary_zone']} zone."
+            f"{tech['technician_id']} ({tech['full_name']}) {chosen_slot} slot matching {entry['appliance_type']} & {zone_note}."
         )
         promoted_visit_id = db.promote_waitlist_entry(
             waitlist_entry=entry,

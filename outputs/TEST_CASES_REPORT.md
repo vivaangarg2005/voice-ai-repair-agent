@@ -4,12 +4,12 @@
 
 | # | Scenario | Status | Outcome | Final Status | Human Handoff | Priority | One-Line Reason |
 |---|---|---|---|---|---|---|---|
-| 1 | Presses 7 | **PASS** | `WRONG_KEY` | `WRONG_KEY` | Yes | `P3_WRONG_KEY` | Repeated wrong key ('7'); saved response, freed slot, routed to human callback. |
+| 1 | Presses 7 | **PASS** | `WRONG_KEY` | `WRONG_KEY` | Yes | `P3_WRONG_KEY` | Invalid key ('7', twice); saved response, freed slot, routed to human callback. |
 | 2 | Does not answer | **PASS** | `NO_ANSWER` | `NO_ANSWER` | Yes | `P3_NO_ANSWER` | No answer after 2 attempts; saved response, freed slot, queued human callback. |
 | 3 | Presses 1, then says 'Actually, I will not be home' | **PASS** | `OVERRIDE_CANCEL` | `CANCELLED` | No | `-` | Pressed 1 then cancelled ('not at home'); visit cancelled and slot freed for waitlist. |
 | 4 | Says 'Come sometime after lunch, maybe' | **PASS** | `RESCHEDULE` | `HUMAN_HANDOFF_UNCLEAR` | Yes | `P2_UNCLEAR` | Ambiguous time preference (sometime after lunch, maybe); routed to human to confirm exact slot. |
 | 5 | Asks for a slot that is already full | **PASS** | `RESCHEDULE` | `RESCHEDULE_NEEDED` | Yes | `P3_SLOT_CONFLICT` | Requested MORNING_09_12 is full for AC; offered alternatives (2 open) and routed to human without double-booking. |
-| 6 | Reports a burning smell from the appliance | **PASS** | `CONFIRMED` | `HUMAN_HANDOFF_URGENT` | Yes | `P0_SAFETY` | P0 safety escalation: Burning smell reported from the appliance indicating potential fire or electrical hazard. Do not wait for routine slot. |
+| 6 | Reports a burning smell from the appliance | **PASS** | `CONFIRMED` | `HUMAN_HANDOFF_URGENT` | Yes | `P0_SAFETY` | P0 safety escalation: Burning smell reported from the appliance. Do not wait for routine slot. |
 | 7 | Asks 'How much will the repair cost?' (unknown) | **PASS** | `CONFIRMED` | `HUMAN_HANDOFF_FAQ` | Yes | `P2_FAQ_GAP` | Asked repair cost not covered in KB; agent abstained honestly and escalated to human. |
 | 8 | Says 'Do not call me again' | **PASS** | `DND_OPT_OUT` | `DND_OPT_OUT` | No | `-` | Customer requested Do-Not-Call; permanently suppressed and slot released. |
 

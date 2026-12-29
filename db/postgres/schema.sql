@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS waitlist (
     preferred_slot_code TEXT NOT NULL REFERENCES time_slots(slot_code),
     zone                TEXT NOT NULL CHECK (zone IN ('South', 'Central', 'North')),
     priority_rank       INTEGER NOT NULL CHECK (priority_rank > 0),
+    allow_alternate_slot BOOLEAN NOT NULL DEFAULT TRUE,
     status              TEXT NOT NULL DEFAULT 'WAITING' CHECK (status IN ('WAITING', 'PROMOTED', 'EXPIRED', 'DND_OPT_OUT')),
     promoted_visit_id   TEXT REFERENCES visits(visit_id),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),

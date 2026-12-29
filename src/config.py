@@ -12,6 +12,17 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 
+def is_configured_secret(value: str) -> bool:
+    """Return True only when an env var holds a real key (not empty or `.env.example` placeholder)."""
+    cleaned = (value or "").strip()
+    if not cleaned:
+        return False
+    lowered = cleaned.lower()
+    if lowered.startswith("your_") or lowered.endswith("_here") or "placeholder" in lowered:
+        return False
+    return True
+
+
 @dataclass(frozen=True)
 class Settings:
     llm_provider: str = os.getenv("LLM_PROVIDER", "auto").lower()
@@ -42,16 +53,18 @@ class Settings:
 
     def resolve_llm_mode(self) -> str:
         """Choose the active LLM mode cleanly without hiding fallbacks."""
+        has_gemini = is_configured_secret(self.gemini_api_key)
+        has_openai = is_configured_secret(self.openai_api_key)
         if self.llm_provider == "mock":
             return "mock_offline"
-        if self.llm_provider == "gemini" and self.gemini_api_key:
+        if self.llm_provider == "gemini" and has_gemini:
             return "gemini"
-        if self.llm_provider == "openai" and self.openai_api_key:
+        if self.llm_provider == "openai" and has_openai:
             return "openai"
         if self.llm_provider == "auto":
-            if self.gemini_api_key:
+            if has_gemini:
                 return "gemini"
-            if self.openai_api_key:
+            if has_openai:
                 return "openai"
         return "mock_offline"
 

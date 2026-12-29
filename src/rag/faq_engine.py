@@ -12,7 +12,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -20,12 +19,14 @@ from src.schemas import RAGAnswer
 
 # Queries asking for custom/variable repair quotes that are NOT in our fixed routine price list
 UNKNOWN_REPAIR_COST_PATTERNS = [
-    r"\brepair\s+cost\b",
-    r"\bcost\s+(?:of|to)\s+repair\b",
-    r"\bhow\s+much\s+(?:will|would|does)\s+(?:the\s+)?repair\b",
+    r"\brepair\s+(?:cost|price|charge|fee|bill|estimate|quote)\b",
+    r"\bcost\s+(?:of|to)\s+(?:repair|fix|replace)\b",
+    r"\bhow\s+much\s+(?:will|would|does|is)\s+(?:it\s+cost\s+to\s+|the\s+)?(?:repair|fix|replace)\b",
+    r"\bhow\s+much\s+(?:to|for)\s+(?:fix|repair|replace)\b",
+    r"\bfix(?:ing)?\b.{0,25}\b(?:cost|price|charge|bill|estimate|quote)\b",
     r"\bexact\s+(?:repair|quote|price|cost|bill|estimate)\b",
     r"\btotal\s+(?:repair|bill|cost)\b",
-    r"\b(?:pcb|compressor|motor|gas\s+refill|magnetron|heating\s+element|coil)\s+(?:cost|price|charge|rate)\b",
+    r"\b(?:pcb|compressor|motor|gas\s+refill|magnetron|heating\s+element|coil|fan)\s+(?:cost|price|charge|rate|replacement)\b",
     r"\bkitna\s+(?:kharcha|paisa|bill|cost).*(?:repair|theek|banane)\b",
     r"मरम्मत\s+का\s+खर्च|रिपेयर\s+का\s+खर्च|कितना\s+खर्च",
 ]
@@ -59,11 +60,22 @@ class FAQEngine:
         self.kb_path = kb_path
         self.similarity_threshold = similarity_threshold
         self.chunks = self._load_and_chunk(kb_path)
-        corpus = [f"{c.section_title}\n{c.content}" for c in self.chunks]
+        self._entry_texts: list[str] = []
+        self._entry_chunk_idx: list[int] = []
+        for idx, c in enumerate(self.chunks):
+            self._entry_texts.append(f"{c.section_title}\n{c.content}")
+            self._entry_chunk_idx.append(idx)
+            # Also index individual FAQ/price lines so multi-item or bilingual sections match cleanly
+            for raw_ln in c.content.splitlines():
+                ln = raw_ln.strip()
+                if len(ln) >= 15 and not ln.lower().startswith("note:"):
+                    cleaned = ln.lstrip("- ").strip()
+                    self._entry_texts.append(f"{c.section_title}\n{cleaned}")
+                    self._entry_chunk_idx.append(idx)
         self._word_vec = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", sublinear_tf=True)
         self._char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
-        self._word_mat = self._word_vec.fit_transform(corpus)
-        self._char_mat = self._char_vec.fit_transform(corpus)
+        self._word_mat = self._word_vec.fit_transform(self._entry_texts)
+        self._char_mat = self._char_vec.fit_transform(self._entry_texts)
 
     @staticmethod
     def _load_and_chunk(kb_path: Path) -> list[KBChunk]:
@@ -87,28 +99,60 @@ class FAQEngine:
         sim_w = cosine_similarity(q_w, self._word_mat).ravel()
         sim_c = cosine_similarity(q_c, self._char_mat).ravel()
         hybrid = 0.65 * sim_w + 0.35 * sim_c
-        top_idx = np.argsort(hybrid)[::-1][:top_k]
-        return [(self.chunks[int(i)], float(hybrid[int(i)])) for i in top_idx]
+
+        # Aggregate max score per KB section chunk
+        best_by_chunk: dict[int, float] = {}
+        for entry_idx, score in enumerate(hybrid):
+            c_idx = self._entry_chunk_idx[entry_idx]
+            fscore = float(score)
+            if fscore > best_by_chunk.get(c_idx, -1.0):
+                best_by_chunk[c_idx] = fscore
+        ranked = sorted(best_by_chunk.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
+        return [(self.chunks[c_idx], score) for c_idx, score in ranked]
 
     @staticmethod
-    def _extract_best_snippet(question: str, chunk: KBChunk) -> str:
+    def _find_line(lines: list[str], needle: str) -> str | None:
+        for ln in lines:
+            if needle in ln.lower():
+                return f"From our fixed price list: {ln.lstrip('- ')}"
+        return None
+
+    @classmethod
+    def _extract_best_snippet(cls, question: str, chunk: KBChunk) -> str:
         ql = question.lower()
         lines = [ln.strip() for ln in chunk.content.splitlines() if ln.strip()]
-        if "ac" in ql and ("clean" in ql or "service" in ql or "charge" in ql):
-            for ln in lines:
-                if "ac general cleaning" in ln.lower():
-                    return f"From our fixed price list: {ln.lstrip('- ')}"
-        if "washing machine" in ql and "clean" in ql:
-            for ln in lines:
-                if "drum cleaning" in ln.lower():
-                    return f"From our fixed price list: {ln.lstrip('- ')}"
-        if any(k in ql for k in ("inspection", "visiting", "diagnostic")):
-            for ln in lines:
-                if "inspection" in ln.lower():
-                    return f"From our fixed price list: {ln.lstrip('- ')}"
+        if "fixed routine service" in chunk.section_title.lower():
+            if re.search(r"\bwashing\s+machine\b|\bdrum\s+clean", ql):
+                hit = cls._find_line(lines, "washing machine drum cleaning")
+                if hit:
+                    return hit
+            if re.search(r"\b(?:fridge|refrigerator|gasket)\b", ql):
+                hit = cls._find_line(lines, "refrigerator routine gasket")
+                if hit:
+                    return hit
+            if re.search(r"\bmicrowave\b", ql):
+                hit = cls._find_line(lines, "microwave routine check-up")
+                if hit:
+                    return hit
+            if re.search(r"\bgeyser\b|\bdescal", ql):
+                hit = cls._find_line(lines, "geyser routine descaling")
+                if hit:
+                    return hit
+            if re.search(r"\bro\b|\bfilter\b|\bmembrane\b|\bwater\s+purifier\b", ql):
+                hit = cls._find_line(lines, "ro filter membrane check-up")
+                if hit:
+                    return hit
+            if re.search(r"\b(?:inspection|visiting|diagnostic)\b", ql):
+                hit = cls._find_line(lines, "standard doorstep inspection")
+                if hit:
+                    return hit
+            if re.search(r"\bac\b|\bair\s+conditioner\b|\bfoam\s+jet\b", ql):
+                hit = cls._find_line(lines, "ac general cleaning")
+                if hit:
+                    return hit
         if "warranty" in ql:
             return " ".join(lines[:2])
-        if any(k in ql for k in ("payment", "upi", "cash", "card")):
+        if any(k in ql for k in ("payment", "upi", "cash", "card", "paytm", "gpay", "phonepe")):
             return " ".join(lines[:2])
         if any(k in ql for k in ("cancel", "reschedule")):
             return " ".join(lines[:2])
@@ -131,20 +175,31 @@ class FAQEngine:
         best_chunk, best_score = hits[0]
 
         asks_unknown_repair = any(re.search(p, q, re.IGNORECASE) for p in UNKNOWN_REPAIR_COST_PATTERNS)
-        asks_listed_routine = any(re.search(p, q, re.IGNORECASE) for p in LISTED_ROUTINE_SERVICE_PATTERNS)
+        asks_inspection = bool(re.search(r"\b(?:inspection|visiting|diagnostic)\s*(?:fee|charge)?\b", q, re.IGNORECASE))
 
-        # Case 7 guard: Refuse to guess variable repair costs not present in our fixed price list!
-        if asks_unknown_repair and not asks_listed_routine:
-            return RAGAnswer(
-                question=q,
-                answered=False,
-                answer=(
+        # Case 7 guard: NEVER bypass unknown repair-cost abstention even if the customer also mentions inspection fee
+        if asks_unknown_repair:
+            if asks_inspection:
+                ans = (
+                    "I don't know the exact repair cost because variable repair and spare-part estimates "
+                    "aren't in my fixed price list (final cost requires an on-site diagnosis). "
+                    "I can confirm our standard doorstep inspection fee is ₹199 (waived if you approve the quote). "
+                    "I'm passing your request to a human support specialist who will confirm the repair quote with you."
+                )
+                citations = ["KB-02: Fixed Routine Service & Cleaning Prices (NOT Repair Estimates)"]
+            else:
+                ans = (
                     "I don't know the exact repair cost because variable repair and spare-part estimates "
                     "aren't in my fixed price list (final cost requires an on-site diagnosis). "
                     "I'm passing your request to a human support specialist who will confirm the quote with you."
-                ),
+                )
+                citations = []
+            return RAGAnswer(
+                question=q,
+                answered=False,
+                answer=ans,
                 confidence_score=round(best_score, 3),
-                citations=[],
+                citations=citations,
                 escalate_to_human=True,
                 escalation_reason="FAQ gap: customer asked for exact repair cost not listed in knowledge base.",
             )

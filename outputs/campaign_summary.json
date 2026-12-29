@@ -16,8 +16,8 @@
       "routed_to_human": false,
       "handoff_priority": null,
       "dnd_opt_out": false,
-      "one_line_reason": "Confirmed and assigned T1 (Rajesh Kumar, South) for MORNING_09_12 (AC).",
-      "session_id": "SES-V001-e9bf8c"
+      "one_line_reason": "Confirmed and assigned T1 (Rajesh Kumar, South zone match) for MORNING_09_12 (AC).",
+      "session_id": "SES-V001-49db3a"
     },
     {
       "visit_id": "V002",
@@ -31,8 +31,8 @@
       "routed_to_human": false,
       "handoff_priority": null,
       "dnd_opt_out": false,
-      "one_line_reason": "Confirmed and assigned T2 (Suresh Verma, Central) for AFTERNOON_12_15 (Washing Machine).",
-      "session_id": "SES-V002-0e6ac2"
+      "one_line_reason": "Confirmed and assigned T2 (Suresh Verma, Central zone match) for AFTERNOON_12_15 (Washing Machine).",
+      "session_id": "SES-V002-048a3f"
     },
     {
       "visit_id": "V003",
@@ -47,7 +47,7 @@
       "handoff_priority": null,
       "dnd_opt_out": false,
       "one_line_reason": "Customer cancelled via DTMF 2; slot freed for waiting list.",
-      "session_id": "SES-V003-b95cac"
+      "session_id": "SES-V003-11e1c4"
     },
     {
       "visit_id": "V004",
@@ -61,8 +61,8 @@
       "routed_to_human": false,
       "handoff_priority": null,
       "dnd_opt_out": false,
-      "one_line_reason": "Rescheduled to EVENING_15_18 and assigned T1 (Rajesh Kumar, South) matching AC skill.",
-      "session_id": "SES-V004-f90e55"
+      "one_line_reason": "Rescheduled to EVENING_15_18 and assigned T1 (Rajesh Kumar, South zone match) matching AC skill.",
+      "session_id": "SES-V004-b6a8fd"
     },
     {
       "visit_id": "V005",
@@ -76,8 +76,8 @@
       "routed_to_human": true,
       "handoff_priority": "P3_WRONG_KEY",
       "dnd_opt_out": false,
-      "one_line_reason": "Repeated wrong key ('7'); saved response, freed slot, routed to human callback.",
-      "session_id": "SES-V005-6ad5ab"
+      "one_line_reason": "Invalid key ('7', twice); saved response, freed slot, routed to human callback.",
+      "session_id": "SES-V005-5c6256"
     },
     {
       "visit_id": "V006",
@@ -92,7 +92,7 @@
       "handoff_priority": "P3_NO_ANSWER",
       "dnd_opt_out": false,
       "one_line_reason": "No answer after 2 attempts; saved response, freed slot, queued human callback.",
-      "session_id": "SES-V006-61cf45"
+      "session_id": "SES-V006-e2f7aa"
     },
     {
       "visit_id": "V007",
@@ -107,7 +107,7 @@
       "handoff_priority": null,
       "dnd_opt_out": false,
       "one_line_reason": "Pressed 1 then cancelled ('not at home'); visit cancelled and slot freed for waitlist.",
-      "session_id": "SES-V007-a0f9e0"
+      "session_id": "SES-V007-8a66fc"
     },
     {
       "visit_id": "V008",
@@ -122,7 +122,7 @@
       "handoff_priority": "P2_UNCLEAR",
       "dnd_opt_out": false,
       "one_line_reason": "Ambiguous time preference (sometime after lunch); routed to human to confirm exact slot.",
-      "session_id": "SES-V008-cc7d6d"
+      "session_id": "SES-V008-2ea050"
     },
     {
       "visit_id": "V009",
@@ -136,8 +136,8 @@
       "routed_to_human": true,
       "handoff_priority": "P0_SAFETY",
       "dnd_opt_out": false,
-      "one_line_reason": "P0 safety escalation: Burning smell and electric spark reported from the appliance Do not wait for routine slot.",
-      "session_id": "SES-V009-ce63f7"
+      "one_line_reason": "P0 safety escalation: Customer reported a burning smell from the appliance. Do not wait for routine slot.",
+      "session_id": "SES-V009-76a1fb"
     },
     {
       "visit_id": "V010",
@@ -152,7 +152,7 @@
       "handoff_priority": null,
       "dnd_opt_out": true,
       "one_line_reason": "Customer requested Do-Not-Call; permanently suppressed and slot released.",
-      "session_id": "SES-V010-708d84"
+      "session_id": "SES-V010-70cb3b"
     }
   ],
   "waitlist_results": [
@@ -212,7 +212,7 @@
       "appliance_type": "AC",
       "landmark": "Saket Metro Gate 2",
       "source": "BOOKED_CONFIRMED",
-      "decision_reason": "Confirmed and assigned T1 (Rajesh Kumar, South) for MORNING_09_12 (AC)."
+      "decision_reason": "Confirmed and assigned T1 (Rajesh Kumar, South zone match) for MORNING_09_12 (AC)."
     },
     {
       "technician_id": "T1",
@@ -238,7 +238,7 @@
       "appliance_type": "AC",
       "landmark": "Green Park Market ke samne",
       "source": "BOOKED_RESCHEDULED",
-      "decision_reason": "Rescheduled to EVENING_15_18 and assigned T1 (Rajesh Kumar, South) matching AC skill."
+      "decision_reason": "Rescheduled to EVENING_15_18 and assigned T1 (Rajesh Kumar, South zone match) matching AC skill."
     },
     {
       "technician_id": "T2",
@@ -249,9 +249,9 @@
       "visit_id": "V002",
       "customer_name": "Rohan Mehta",
       "appliance_type": "Washing Machine",
-      "landmark": "Connaught Place Block B",
+      "landmark": "Near Connaught Place Block B",
       "source": "BOOKED_CONFIRMED",
-      "decision_reason": "Confirmed and assigned T2 (Suresh Verma, Central) for AFTERNOON_12_15 (Washing Machine)."
+      "decision_reason": "Confirmed and assigned T2 (Suresh Verma, Central zone match) for AFTERNOON_12_15 (Washing Machine)."
     },
     {
       "technician_id": "T3",
@@ -282,7 +282,7 @@
   ],
   "human_handoffs": [
     {
-      "session_id": "SES-V009-ce63f7",
+      "session_id": "SES-V009-76a1fb",
       "visit_id": "V009",
       "customer_id": "C009",
       "customer_name": "Meera Iyer",
@@ -292,7 +292,7 @@
       "language_detected": "hinglish",
       "transcript": [
         {
-          "timestamp": "2026-12-28T11:39:16.257668+00:00",
+          "timestamp": "2026-12-29T05:26:03.540039+00:00",
           "speaker": "agent",
           "text": "Hello Meera Iyer, this is HomeCare Appliances calling about your Fridge visit tomorrow (2026-12-29). Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
           "meta": {
@@ -300,7 +300,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:16.271232+00:00",
+          "timestamp": "2026-12-29T05:26:03.554498+00:00",
           "speaker": "customer",
           "text": "Pressed 1 (Confirm)",
           "meta": {
@@ -308,7 +308,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:16.271305+00:00",
+          "timestamp": "2026-12-29T05:26:03.554558+00:00",
           "speaker": "agent",
           "text": "Thank you for confirming tomorrow's visit! Please briefly tell me the appliance problem, a nearby address landmark, and confirm your preferred time slot (Hindi or English is fine).",
           "meta": {
@@ -316,7 +316,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:16.274701+00:00",
+          "timestamp": "2026-12-29T05:26:03.557506+00:00",
           "speaker": "customer",
           "text": "Fridge se burning smell aa rahi hai aur plug ke paas spark hua tha, Rohini Sector 7 near Ayodhya Chowk.",
           "meta": {
@@ -324,7 +324,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:17.774179+00:00",
+          "timestamp": "2026-12-29T05:26:04.343461+00:00",
           "speaker": "agent",
           "text": "SAFETY ALERT: Please turn off the appliance and switch off the main power MCB immediately (only if safe to touch). Do NOT turn it back on or try to repair it yourself. If you see active fire or gas smell, call 112 right away. I am escalating this to our emergency human specialist right now.",
           "meta": {
@@ -335,46 +335,46 @@
       ],
       "extracted_json": {
         "appliance_type": "Fridge",
-        "appliance_problem": "Burning smell coming from the fridge and sparking near the plug",
-        "address_landmark": "Rohini Sector 7 near Ayodhya Chowk",
+        "appliance_problem": "Fridge burning smell and electrical sparking",
+        "address_landmark": "aur plug ke paas",
         "preferred_time_slot": null,
         "slot_code": null,
         "language_detected": "hinglish",
         "customer_intent": "URGENT_SAFETY",
-        "is_ambiguous": true,
-        "ambiguity_reason": "Time slot not provided by customer",
+        "is_ambiguous": false,
+        "ambiguity_reason": null,
         "is_urgent": true,
-        "urgency_reason": "Burning smell and electric spark reported from the appliance",
+        "urgency_reason": "Customer reported a burning smell from the appliance.",
         "dnd_requested": false,
         "customer_question": null,
         "needs_clarification": false,
-        "confidence": 0.95
+        "confidence": 0.91
       },
       "rag_interactions": [],
       "agent_logs": [
         {
-          "timestamp": "2026-12-28T11:39:16.271333+00:00",
+          "timestamp": "2026-12-29T05:26:03.554577+00:00",
           "agent": "calling_agent",
           "event": "dtmf_confirm",
           "detail": "Attempt 1: pressed 1 -> routing to detail_agent."
         },
         {
-          "timestamp": "2026-12-28T11:39:17.751236+00:00",
+          "timestamp": "2026-12-29T05:26:04.323033+00:00",
           "agent": "detail_agent",
           "event": "structured_extraction",
-          "detail": "Mode=gemini:gemini-2.5-flash | lang=hinglish | intent=URGENT_SAFETY | slot=None | ambiguous=True | urgent=True"
+          "detail": "Mode=gemini:gemini-2.5-flash->fallback_guardrail | lang=hinglish | intent=URGENT_SAFETY | slot=None | ambiguous=False | urgent=True"
         },
         {
-          "timestamp": "2026-12-28T11:39:17.774252+00:00",
+          "timestamp": "2026-12-29T05:26:04.343542+00:00",
           "agent": "detail_agent",
           "event": "p0_safety_trigger",
-          "detail": "Burning smell and electric spark reported from the appliance"
+          "detail": "Customer reported a burning smell from the appliance."
         },
         {
-          "timestamp": "2026-12-28T11:39:17.793106+00:00",
+          "timestamp": "2026-12-29T05:26:04.361784+00:00",
           "agent": "human_handoff",
           "event": "escalated",
-          "detail": "Priority=P0_SAFETY | Ticket created | Reason=Burning smell and electric spark reported from the appliance"
+          "detail": "Priority=P0_SAFETY | Ticket created | Reason=Customer reported a burning smell from the appliance."
         }
       ],
       "decision_summary": {
@@ -382,17 +382,17 @@
         "assigned_technician_id": null,
         "assigned_slot_code": null,
         "alternative_slots": [],
-        "one_line_reason": "P0 safety escalation: Burning smell and electric spark reported from the appliance Do not wait for routine slot."
+        "one_line_reason": "P0 safety escalation: Customer reported a burning smell from the appliance. Do not wait for routine slot."
       },
       "routed_to_human": true,
       "handoff_priority": "P0_SAFETY",
-      "handoff_reason": "Burning smell and electric spark reported from the appliance",
+      "handoff_reason": "Customer reported a burning smell from the appliance.",
       "dnd_opt_out": false,
-      "llm_mode": "gemini:gemini-2.5-flash",
-      "created_at": "2026-12-28T11:39:17.795968+00:00"
+      "llm_mode": "gemini:gemini-2.5-flash->fallback_guardrail",
+      "created_at": "2026-12-29T05:26:04.364258+00:00"
     },
     {
-      "session_id": "SES-V008-cc7d6d",
+      "session_id": "SES-V008-2ea050",
       "visit_id": "V008",
       "customer_id": "C008",
       "customer_name": "Arjun Kapoor",
@@ -402,7 +402,7 @@
       "language_detected": "en",
       "transcript": [
         {
-          "timestamp": "2026-12-28T11:39:12.334924+00:00",
+          "timestamp": "2026-12-29T05:25:57.086535+00:00",
           "speaker": "agent",
           "text": "Hello Arjun Kapoor, this is HomeCare Appliances calling about your Washing Machine visit tomorrow (2026-12-29). Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
           "meta": {
@@ -410,7 +410,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:12.340913+00:00",
+          "timestamp": "2026-12-29T05:25:57.099988+00:00",
           "speaker": "customer",
           "text": "Pressed 3 (Reschedule)",
           "meta": {
@@ -418,7 +418,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:12.340948+00:00",
+          "timestamp": "2026-12-29T05:25:57.100047+00:00",
           "speaker": "agent",
           "text": "Sure, let's reschedule your visit. Please share the appliance problem, a nearby landmark, and your preferred slot: Morning (9-12), Afternoon (12-3), or Evening (3-6) — in Hindi or English.",
           "meta": {
@@ -426,7 +426,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:12.342082+00:00",
+          "timestamp": "2026-12-29T05:25:57.102863+00:00",
           "speaker": "customer",
           "text": "Come sometime after lunch, maybe. Washing machine spin cycle is making loud noise, near Karol Bagh Metro Gate 1.",
           "meta": {
@@ -434,7 +434,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:16.214333+00:00",
+          "timestamp": "2026-12-29T05:26:03.491132+00:00",
           "speaker": "agent",
           "text": "Thanks! To avoid technician delay, I need an exact 3-hour slot (9-12 Morning, 12-3 Afternoon, or 3-6 Evening). I'm passing this to a human coordinator to confirm your exact time window.",
           "meta": {
@@ -451,7 +451,7 @@
         "language_detected": "en",
         "customer_intent": "RESCHEDULE",
         "is_ambiguous": true,
-        "ambiguity_reason": "Time slot 'sometime after lunch' is vague and does not map to a standard slot.",
+        "ambiguity_reason": "Time slot is vague ('sometime after lunch, maybe')",
         "is_urgent": false,
         "urgency_reason": null,
         "dnd_requested": false,
@@ -462,28 +462,28 @@
       "rag_interactions": [],
       "agent_logs": [
         {
-          "timestamp": "2026-12-28T11:39:12.340960+00:00",
+          "timestamp": "2026-12-29T05:25:57.100068+00:00",
           "agent": "calling_agent",
           "event": "dtmf_reschedule",
           "detail": "Attempt 1: pressed 3 -> routing to detail_agent."
         },
         {
-          "timestamp": "2026-12-28T11:39:16.214288+00:00",
+          "timestamp": "2026-12-29T05:26:03.491088+00:00",
           "agent": "detail_agent",
           "event": "structured_extraction",
           "detail": "Mode=gemini:gemini-2.5-flash | lang=en | intent=RESCHEDULE | slot=None | ambiguous=True | urgent=False"
         },
         {
-          "timestamp": "2026-12-28T11:39:16.214351+00:00",
+          "timestamp": "2026-12-29T05:26:03.491150+00:00",
           "agent": "detail_agent",
           "event": "ambiguous_slot",
-          "detail": "Time slot 'sometime after lunch' is vague and does not map to a standard slot."
+          "detail": "Time slot is vague ('sometime after lunch, maybe')"
         },
         {
-          "timestamp": "2026-12-28T11:39:16.241929+00:00",
+          "timestamp": "2026-12-29T05:26:03.519683+00:00",
           "agent": "human_handoff",
           "event": "escalated",
-          "detail": "Priority=P2_UNCLEAR | Ticket created | Reason=Time slot 'sometime after lunch' is vague and does not map to a standard slot."
+          "detail": "Priority=P2_UNCLEAR | Ticket created | Reason=Time slot is vague ('sometime after lunch, maybe')"
         }
       ],
       "decision_summary": {
@@ -495,13 +495,13 @@
       },
       "routed_to_human": true,
       "handoff_priority": "P2_UNCLEAR",
-      "handoff_reason": "Time slot 'sometime after lunch' is vague and does not map to a standard slot.",
+      "handoff_reason": "Time slot is vague ('sometime after lunch, maybe')",
       "dnd_opt_out": false,
       "llm_mode": "gemini:gemini-2.5-flash",
-      "created_at": "2026-12-28T11:39:16.244919+00:00"
+      "created_at": "2026-12-29T05:26:03.521969+00:00"
     },
     {
-      "session_id": "SES-V006-61cf45",
+      "session_id": "SES-V006-e2f7aa",
       "visit_id": "V006",
       "customer_id": "C006",
       "customer_name": "Karan Malhotra",
@@ -511,7 +511,7 @@
       "language_detected": "en",
       "transcript": [
         {
-          "timestamp": "2026-12-28T11:39:06.514509+00:00",
+          "timestamp": "2026-12-29T05:25:55.636608+00:00",
           "speaker": "agent",
           "text": "Hello Karan Malhotra, this is HomeCare Appliances calling about your AC visit tomorrow (2026-12-29). Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
           "meta": {
@@ -519,7 +519,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.522288+00:00",
+          "timestamp": "2026-12-29T05:25:55.649468+00:00",
           "speaker": "customer",
           "text": "[No answer / Ring timeout — attempt 1]",
           "meta": {
@@ -527,7 +527,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.522323+00:00",
+          "timestamp": "2026-12-29T05:25:55.649527+00:00",
           "speaker": "agent",
           "text": "No answer on this call attempt. We will send an SMS confirmation reminder and hold your slot until cutoff before reassigning it.",
           "meta": {
@@ -535,7 +535,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.530231+00:00",
+          "timestamp": "2026-12-29T05:25:55.662549+00:00",
           "speaker": "customer",
           "text": "[No answer / Ring timeout — attempt 2]",
           "meta": {
@@ -543,7 +543,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.530267+00:00",
+          "timestamp": "2026-12-29T05:25:55.662627+00:00",
           "speaker": "agent",
           "text": "No answer after maximum retry attempts. Your slot is released per cutoff policy; a human coordinator will follow up by SMS/callback.",
           "meta": {
@@ -555,19 +555,19 @@
       "rag_interactions": [],
       "agent_logs": [
         {
-          "timestamp": "2026-12-28T11:39:06.522335+00:00",
+          "timestamp": "2026-12-29T05:25:55.649547+00:00",
           "agent": "calling_agent",
           "event": "no_answer",
           "detail": "Attempt 1: no answer saved to DB."
         },
         {
-          "timestamp": "2026-12-28T11:39:06.530278+00:00",
+          "timestamp": "2026-12-29T05:25:55.662655+00:00",
           "agent": "calling_agent",
           "event": "no_answer",
           "detail": "Attempt 2: no answer saved to DB."
         },
         {
-          "timestamp": "2026-12-28T11:39:06.540040+00:00",
+          "timestamp": "2026-12-29T05:25:55.680913+00:00",
           "agent": "human_handoff",
           "event": "escalated",
           "detail": "Priority=P3_NO_ANSWER | Ticket created | Reason=Customer did not answer after 2 attempts; slot released & queued for SMS/callback."
@@ -585,10 +585,10 @@
       "handoff_reason": "Customer did not answer after 2 attempts; slot released & queued for SMS/callback.",
       "dnd_opt_out": false,
       "llm_mode": "gemini:gemini-2.5-flash",
-      "created_at": "2026-12-28T11:39:06.541364+00:00"
+      "created_at": "2026-12-29T05:25:55.683502+00:00"
     },
     {
-      "session_id": "SES-V005-6ad5ab",
+      "session_id": "SES-V005-5c6256",
       "visit_id": "V005",
       "customer_id": "C005",
       "customer_name": "Ananya Joshi",
@@ -598,7 +598,7 @@
       "language_detected": "en",
       "transcript": [
         {
-          "timestamp": "2026-12-28T11:39:06.474010+00:00",
+          "timestamp": "2026-12-29T05:25:55.566805+00:00",
           "speaker": "agent",
           "text": "Hello Ananya Joshi, this is HomeCare Appliances calling about your Microwave visit tomorrow (2026-12-29). Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
           "meta": {
@@ -606,7 +606,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.482484+00:00",
+          "timestamp": "2026-12-29T05:25:55.582958+00:00",
           "speaker": "customer",
           "text": "Pressed 7 (Invalid key)",
           "meta": {
@@ -614,7 +614,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.482521+00:00",
+          "timestamp": "2026-12-29T05:25:55.583035+00:00",
           "speaker": "agent",
           "text": "Sorry, '7' is not a valid option. Please press 1 to confirm, 2 to cancel, or 3 to reschedule.",
           "meta": {
@@ -622,7 +622,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.493673+00:00",
+          "timestamp": "2026-12-29T05:25:55.596667+00:00",
           "speaker": "customer",
           "text": "Pressed 7 (Invalid key)",
           "meta": {
@@ -630,7 +630,7 @@
           }
         },
         {
-          "timestamp": "2026-12-28T11:39:06.493715+00:00",
+          "timestamp": "2026-12-29T05:25:55.596725+00:00",
           "speaker": "agent",
           "text": "You pressed '7' (invalid option) twice. I am saving this response and connecting our support team to call you back and confirm your visit.",
           "meta": {
@@ -642,19 +642,19 @@
       "rag_interactions": [],
       "agent_logs": [
         {
-          "timestamp": "2026-12-28T11:39:06.482547+00:00",
+          "timestamp": "2026-12-29T05:25:55.583066+00:00",
           "agent": "calling_agent",
           "event": "wrong_key",
           "detail": "Attempt 1: invalid digit '7' saved to DB."
         },
         {
-          "timestamp": "2026-12-28T11:39:06.493729+00:00",
+          "timestamp": "2026-12-29T05:25:55.596746+00:00",
           "agent": "calling_agent",
           "event": "wrong_key",
           "detail": "Attempt 2: invalid digit '7' saved to DB."
         },
         {
-          "timestamp": "2026-12-28T11:39:06.504390+00:00",
+          "timestamp": "2026-12-29T05:25:55.615036+00:00",
           "agent": "human_handoff",
           "event": "escalated",
           "detail": "Priority=P3_WRONG_KEY | Ticket created | Reason=Invalid DTMF key '7' repeated 2x; queued for human callback."
@@ -665,14 +665,14 @@
         "assigned_technician_id": null,
         "assigned_slot_code": null,
         "alternative_slots": [],
-        "one_line_reason": "Repeated wrong key ('7'); saved response, freed slot, routed to human callback."
+        "one_line_reason": "Invalid key ('7', twice); saved response, freed slot, routed to human callback."
       },
       "routed_to_human": true,
       "handoff_priority": "P3_WRONG_KEY",
       "handoff_reason": "Invalid DTMF key '7' repeated 2x; queued for human callback.",
       "dnd_opt_out": false,
       "llm_mode": "gemini:gemini-2.5-flash",
-      "created_at": "2026-12-28T11:39:06.505835+00:00"
+      "created_at": "2026-12-29T05:25:55.617277+00:00"
     }
   ],
   "dnd_customers": [
@@ -680,8 +680,8 @@
       "customer_id": "C010",
       "full_name": "Deepak Sharma",
       "phone": "+91-9000000010",
-      "dnd_opt_out": 1,
-      "dnd_opt_out_at": "2026-12-28T11:39:17.813561+00:00",
+      "dnd_opt_out": true,
+      "dnd_opt_out_at": "2026-12-29T05:26:04.382316+00:00",
       "dnd_reason": "Customer requested DND: 'Do not call me again'"
     }
   ]
