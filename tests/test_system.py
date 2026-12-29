@@ -575,3 +575,22 @@ def test_round3_rag_guardrails_dnd_mongo_and_workflow(tmp_path: Path) -> None:
 
     db.close()
     mongo.close()
+
+
+def test_round4_validation_and_rag_polish() -> None:
+    from fastapi.testclient import TestClient
+    from app import app
+
+    with pytest.raises(ValueError, match="RAG_SIMILARITY_THRESHOLD"):
+        Settings(rag_similarity_threshold=1.5)
+    with pytest.raises(ValueError, match="MAX_WRONG_KEY_RETRIES"):
+        Settings(max_wrong_key_retries=0)
+    with pytest.raises(ValueError, match="MAX_NO_ANSWER_RETRIES"):
+        Settings(max_no_answer_retries=0)
+
+    faq = FAQEngine(get_settings().kb_path, similarity_threshold=get_settings().rag_similarity_threshold)
+    assert faq.answer("do you come on weekends?").answered is True
+    assert faq.answer("the service").answered is False
+
+    with TestClient(app) as client:
+        assert client.post("/api/simulate", json={"visit_id": "   ", "dtmf_sequence": ["1"], "customer_reply": ""}).status_code == 422

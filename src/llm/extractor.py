@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from typing import Any, Optional
 
@@ -91,6 +92,7 @@ class DetailExtractor:
         self.settings = settings
         self.llm, self.llm_mode = build_chat_model(settings)
         self._structured_chain = None
+        self._lock = threading.Lock()
         self._consecutive_failures = 0
         self._circuit_open_until = 0.0
         if self.llm is not None:
@@ -116,7 +118,9 @@ class DetailExtractor:
             )
 
         if self._structured_chain is not None:
-            if time.monotonic() < self._circuit_open_until:
+            with self._lock:
+                circuit_open = time.monotonic() < self._circuit_open_until
+            if circuit_open:
                 fallback = deterministic_extract(
                     customer_reply, default_intent=dtmf_intent, fallback_appliance=appliance_type
                 )
@@ -132,8 +136,9 @@ class DetailExtractor:
                 if isinstance(result, dict):
                     result = ExtractedVisitDetails.model_validate(result)
                 if isinstance(result, ExtractedVisitDetails):
-                    self._consecutive_failures = 0
-                    self._circuit_open_until = 0.0
+                    with self._lock:
+                        self._consecutive_failures = 0
+                        self._circuit_open_until = 0.0
                     safe = apply_safety_backstop(result, customer_reply)
                     return safe, self.llm_mode
                 logger.warning("Unexpected structured output type (%s); using deterministic backstop.", type(result).__name__)
@@ -142,12 +147,15 @@ class DetailExtractor:
                 )
                 return fallback, f"{self.llm_mode}->fallback_guardrail"
             except Exception as exc:
-                self._consecutive_failures += 1
-                if self._consecutive_failures >= _CIRCUIT_BREAKER_THRESHOLD:
-                    self._circuit_open_until = time.monotonic() + _CIRCUIT_BREAKER_COOLDOWN_S
+                with self._lock:
+                    self._consecutive_failures += 1
+                    failures = self._consecutive_failures
+                    if failures >= _CIRCUIT_BREAKER_THRESHOLD:
+                        self._circuit_open_until = time.monotonic() + _CIRCUIT_BREAKER_COOLDOWN_S
+                if failures >= _CIRCUIT_BREAKER_THRESHOLD:
                     logger.warning(
                         "Live LLM failed %dx (%s); opening circuit breaker for %.0fs.",
-                        self._consecutive_failures,
+                        failures,
                         exc,
                         _CIRCUIT_BREAKER_COOLDOWN_S,
                     )

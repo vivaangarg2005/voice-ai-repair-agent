@@ -42,7 +42,7 @@ _QUERY_SYNONYMS: list[tuple[str, str]] = [
     (r"\baccept\s+cash\b", "accept cash payment methods"),
     (r"\bhow\s+(?:can|do)\s+i\s+pay\b", "payment methods upi card cash"),
     (r"\btimings?\b", "service hours time slots 9am 6pm"),
-    (r"\bsundays?\b", "monday to sunday service hours open"),
+    (r"\b(?:sundays?|weekends?)\b", "monday to sunday service hours open"),
     (r"\bdnd\b", "do not call dnd privacy policy"),
     (r"\bgeyser\s+servic(?:e|ing)\b", "geyser routine descaling check"),
     (r"\bfridge\s+tune[\s\-]?up\b", "refrigerator routine gasket check cooling tune-up"),
@@ -252,7 +252,22 @@ class FAQEngine:
                 escalation_reason="FAQ gap: customer asked for exact repair cost not listed in knowledge base.",
             )
 
-        # General abstention when similarity is too weak
+        # General abstention when similarity is too weak or the query is just a bare generic word like "the service"
+        meaningful_tokens = [tok for tok in re.findall(r"[a-z0-9\u0900-\u097F]+", q.lower()) if tok not in ENGLISH_STOP_WORDS]
+        if meaningful_tokens == ["service"]:
+            return RAGAnswer(
+                question=q,
+                answered=False,
+                answer=(
+                    "Could you clarify what you'd like to know about our service (for example: hours, "
+                    "cleaning prices, warranty, cancellation, or payment methods)? I'm connecting a human agent just in case."
+                ),
+                confidence_score=round(best_score, 3),
+                citations=[],
+                escalate_to_human=True,
+                escalation_reason="Query too vague ('service' only); routed to human for clarification.",
+            )
+
         if best_score < self.similarity_threshold:
             return RAGAnswer(
                 question=q,

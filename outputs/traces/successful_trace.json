@@ -1,6 +1,6 @@
 {
   "trace_name": "successful_voice_visit_V001",
-  "trace_id": "a3d669e5-e00f-4bbb-bd65-7076521d2571",
+  "trace_id": "a6bdf9b3-1293-4019-bfae-dd9352f7cfd1",
   "langsmith_project": "voice-ai-repair-agent",
   "langsmith_uploaded": false,
   "status": "success",
@@ -16,13 +16,13 @@
   },
   "spans": [
     {
-      "run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "parent_run_id": null,
       "name": "SUCCESSFUL_TRACE_V001_HAPPY_PATH",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.358816+00:00",
-      "latency_ms": 1634.95,
+      "started_at": "2026-12-29T06:36:15.008741+00:00",
+      "latency_ms": 3069.6,
       "output_keys": [
         "agent_logs",
         "alternative_slots",
@@ -61,13 +61,13 @@
       ]
     },
     {
-      "run_id": "01a2c073-09d9-751c-8b4c-05c967467f4c",
-      "parent_run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-8722-7154-bd20-f527145ef388",
+      "parent_run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "name": "calling_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.361169+00:00",
-      "latency_ms": 19.05,
+      "started_at": "2026-12-29T06:36:15.010349+00:00",
+      "latency_ms": 18.4,
       "output_keys": [
         "agent_logs",
         "attempts_used",
@@ -78,22 +78,22 @@
       ]
     },
     {
-      "run_id": "01a2c073-09ec-76e9-89f2-55b889251bf8",
-      "parent_run_id": "01a2c073-09d9-751c-8b4c-05c967467f4c",
+      "run_id": "01a2c083-8734-721d-b023-10b478be1a37",
+      "parent_run_id": "01a2c083-8722-7154-bd20-f527145ef388",
       "name": "_route_after_calling",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.380104+00:00",
-      "latency_ms": 0.06
+      "started_at": "2026-12-29T06:36:15.028635+00:00",
+      "latency_ms": 0.07
     },
     {
-      "run_id": "01a2c073-09ed-7184-9bd1-cc9f73bae189",
-      "parent_run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-8735-7446-8ecc-155533be4fdc",
+      "parent_run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "name": "detail_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.381033+00:00",
-      "latency_ms": 1559.23,
+      "started_at": "2026-12-29T06:36:15.029390+00:00",
+      "latency_ms": 2997.51,
       "output_keys": [
         "agent_logs",
         "extracted_json",
@@ -104,58 +104,58 @@
       ]
     },
     {
-      "run_id": "01a2c073-09ed-7184-9bd1-cca04547ebdf",
-      "parent_run_id": "01a2c073-09ed-7184-9bd1-cc9f73bae189",
+      "run_id": "01a2c083-8735-7446-8ecc-15565002a13f",
+      "parent_run_id": "01a2c083-8735-7446-8ecc-155533be4fdc",
       "name": "RunnableSequence",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.381226+00:00",
-      "latency_ms": 1536.02
+      "started_at": "2026-12-29T06:36:15.029579+00:00",
+      "latency_ms": 2994.54
     },
     {
-      "run_id": "01a2c073-09ed-7184-9bd1-cca114e5c6a2",
-      "parent_run_id": "01a2c073-09ed-7184-9bd1-cca04547ebdf",
+      "run_id": "01a2c083-8736-72f2-b114-50f5c10f7568",
+      "parent_run_id": "01a2c083-8735-7446-8ecc-15565002a13f",
       "name": "ChatPromptTemplate",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.381890+00:00",
+      "started_at": "2026-12-29T06:36:15.030285+00:00",
       "latency_ms": 0.47
     },
     {
-      "run_id": "01a2c073-09ef-7194-8d7a-c2c48daf209d",
-      "parent_run_id": "01a2c073-09ed-7184-9bd1-cca04547ebdf",
+      "run_id": "01a2c083-8737-74fb-a990-935df1705f7b",
+      "parent_run_id": "01a2c083-8735-7446-8ecc-15565002a13f",
       "name": "llm_call",
       "type": "llm",
       "status": "success",
-      "started_at": "2026-12-29T06:18:14.383398+00:00",
-      "latency_ms": 1531.66
+      "started_at": "2026-12-29T06:36:15.031800+00:00",
+      "latency_ms": 2989.71
     },
     {
-      "run_id": "01a2c073-0feb-75e9-9399-630e874765c2",
-      "parent_run_id": "01a2c073-09ed-7184-9bd1-cca04547ebdf",
+      "run_id": "01a2c083-92e6-73ef-b23c-326c49b6fa01",
+      "parent_run_id": "01a2c083-8735-7446-8ecc-15565002a13f",
       "name": "PydanticOutputParser",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.915827+00:00",
-      "latency_ms": 1.29
+      "started_at": "2026-12-29T06:36:18.022444+00:00",
+      "latency_ms": 1.52
     },
     {
-      "run_id": "01a2c073-1003-7173-a24e-b477ca30af00",
-      "parent_run_id": "01a2c073-09ed-7184-9bd1-cc9f73bae189",
+      "run_id": "01a2c083-92ea-767d-965b-dc46e48a31e2",
+      "parent_run_id": "01a2c083-8735-7446-8ecc-155533be4fdc",
       "name": "_route_after_detail",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.939776+00:00",
-      "latency_ms": 0.28
+      "started_at": "2026-12-29T06:36:18.026620+00:00",
+      "latency_ms": 0.15
     },
     {
-      "run_id": "01a2c073-1005-7238-b2cf-e606e44499e6",
-      "parent_run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-92ec-70c8-891d-3762f0d5dc1e",
+      "parent_run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "name": "rag_faq",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.941999+00:00",
-      "latency_ms": 27.27,
+      "started_at": "2026-12-29T06:36:18.029003+00:00",
+      "latency_ms": 17.31,
       "output_keys": [
         "agent_logs",
         "next_route",
@@ -165,22 +165,22 @@
       ]
     },
     {
-      "run_id": "01a2c073-1021-747b-8749-7f38f29f9c0a",
-      "parent_run_id": "01a2c073-1005-7238-b2cf-e606e44499e6",
+      "run_id": "01a2c083-92fd-74eb-823b-ed5abc80c5d2",
+      "parent_run_id": "01a2c083-92ec-70c8-891d-3762f0d5dc1e",
       "name": "_route_after_rag",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.969086+00:00",
-      "latency_ms": 0.09
+      "started_at": "2026-12-29T06:36:18.046040+00:00",
+      "latency_ms": 0.15
     },
     {
-      "run_id": "01a2c073-1022-7635-ad0a-111c61b871a1",
-      "parent_run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-92ff-74a1-b6f4-a97123f112e5",
+      "parent_run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "name": "decision_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.970361+00:00",
-      "latency_ms": 18.85,
+      "started_at": "2026-12-29T06:36:18.047848+00:00",
+      "latency_ms": 24.31,
       "output_keys": [
         "agent_logs",
         "assigned_slot_code",
@@ -195,22 +195,22 @@
       ]
     },
     {
-      "run_id": "01a2c073-1035-7217-9ba3-6d82986bfb95",
-      "parent_run_id": "01a2c073-1022-7635-ad0a-111c61b871a1",
+      "run_id": "01a2c083-9317-7616-befd-ef535d5be5ad",
+      "parent_run_id": "01a2c083-92ff-74a1-b6f4-a97123f112e5",
       "name": "_route_after_decision",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.989042+00:00",
+      "started_at": "2026-12-29T06:36:18.071934+00:00",
       "latency_ms": 0.11
     },
     {
-      "run_id": "01a2c073-1036-73d4-96d9-d950c3004047",
-      "parent_run_id": "01a2c073-09d6-7069-8d74-c4e46a53254d",
+      "run_id": "01a2c083-9319-736d-9b44-44716d559353",
+      "parent_run_id": "01a2c083-8720-737e-8213-2fe5d79a1c77",
       "name": "persist_session",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:18:15.990178+00:00",
-      "latency_ms": 3.06,
+      "started_at": "2026-12-29T06:36:18.073383+00:00",
+      "latency_ms": 4.22,
       "output_keys": [
         "agent_logs"
       ]

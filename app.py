@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from scripts.run_langsmith_traces import run_traces
 from scripts.run_test_cases import run_all_test_cases
@@ -51,6 +50,14 @@ class SimulateCallRequest(BaseModel):
     visit_id: str = Field(default="V001", min_length=1, max_length=64)
     dtmf_sequence: list[str] = Field(default_factory=lambda: ["1"], max_length=10)
     customer_reply: str = Field(default="", max_length=2000)
+
+    @field_validator("visit_id")
+    @classmethod
+    def validate_visit_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("visit_id must not be blank or whitespace-only.")
+        return cleaned
 
 
 @app.get("/", response_class=HTMLResponse)

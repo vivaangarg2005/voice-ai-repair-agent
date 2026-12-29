@@ -51,6 +51,16 @@ class Settings:
     local_mongo_path: Path = PROJECT_ROOT / "outputs" / "local_mongo_call_sessions.jsonl"
     outputs_dir: Path = PROJECT_ROOT / "outputs"
 
+    def __post_init__(self) -> None:
+        if not (0.0 <= self.rag_similarity_threshold <= 1.0):
+            raise ValueError(
+                f"RAG_SIMILARITY_THRESHOLD must be between 0.0 and 1.0, got {self.rag_similarity_threshold}"
+            )
+        if self.max_wrong_key_retries < 1:
+            raise ValueError(f"MAX_WRONG_KEY_RETRIES must be >= 1, got {self.max_wrong_key_retries}")
+        if self.max_no_answer_retries < 1:
+            raise ValueError(f"MAX_NO_ANSWER_RETRIES must be >= 1, got {self.max_no_answer_retries}")
+
     def resolve_llm_mode(self) -> str:
         """Choose the active LLM mode cleanly without hiding fallbacks."""
         has_gemini = is_configured_secret(self.gemini_api_key)
