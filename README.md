@@ -1,6 +1,6 @@
 # HomeCare Voice AI Repair Agent
 
-A production-minded **multi-agent Voice AI confirmation, detail extraction, RAG FAQ, and technician scheduling system** built with **LangGraph**, **LangChain**, **RAG**, **PostgreSQL**, **MongoDB**, and **LangSmith** for the *AI/ML Intern Assignment: Voice AI Agent*.
+A production-minded **multi-agent Voice AI confirmation, detail extraction, RAG FAQ, and technician scheduling system** built with **LangGraph**, **LangChain**, **RAG**, **PostgreSQL**, **MongoDB**, and **LangSmith**.
 
 It processes **10 booked appliance repair visits** for tomorrow (`2026-12-29`), manages **3 skilled technicians** and a **4-customer waiting list**, supports **Hindi (Devanagari), Hinglish, and English** free text/speech inputs, prevents double-booking at the **database level**, and escalates safety, DND, ambiguous, conflicting, and ungrounded FAQ cases cleanly.
 
@@ -13,16 +13,16 @@ It processes **10 booked appliance repair visits** for tomorrow (`2026-12-29`), 
 - **8 Test Cases Report:** [outputs/TEST_CASES_REPORT.md](outputs/TEST_CASES_REPORT.md) | [outputs/test_cases_results.json](outputs/test_cases_results.json)
 - **LangSmith Trace Snapshots:** [outputs/traces/successful_trace.json](outputs/traces/successful_trace.json) | [outputs/traces/failed_trace.json](outputs/traces/failed_trace.json)
 - **Fine-Tuning Data (10 Hindi/Hinglish/English JSONL samples):** [data/finetuning_samples.jsonl](data/finetuning_samples.jsonl)
-- **3-Minute Demo Video Script:** [docs/DEMO_SCRIPT_3MIN.md](docs/DEMO_SCRIPT_3MIN.md)
-- **20-Minute Review Prep Cheatsheet:** [docs/INTERVIEW_CHEATSHEET.md](docs/INTERVIEW_CHEATSHEET.md)
+- **3-Minute Walkthrough Script:** [docs/DEMO_SCRIPT_3MIN.md](docs/DEMO_SCRIPT_3MIN.md)
+- **Architecture & Technical Q&A:** [docs/INTERVIEW_CHEATSHEET.md](docs/INTERVIEW_CHEATSHEET.md)
 
 ![LangGraph Flow Diagram](docs/flow_diagram.svg)
 
 ---
 
-## How Each Assignment Requirement Is Satisfied
+## Core Capabilities & Architecture
 
-| Requirement | Implementation |
+| Component | Implementation |
 |---|---|
 | **1. Calling agent** | `src/graph/workflow.py` (`calling_agent_node`): checks DND before dialing, plays `"Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."`, handles DTMF `1/2/3`, retries wrong keys (e.g., `7`) & `no_answer` up to configured caps, replies contextually, and logs every attempt idempotently to `call_responses`. |
 | **2. Detail agent** | `src/llm/extractor.py` + `src/llm/guardrails.py`: LangChain `ChatPromptTemplate` + `with_structured_output(ExtractedVisitDetails)` converts Hindi (Devanagari), Hinglish, or English replies into validated JSON (`appliance_type`, `appliance_problem`, `address_landmark`, `preferred_time_slot`, `slot_code`, ambiguity, urgency, DND, question). Deterministic safety/DND/override backstop guarantees zero missed hazards. |
@@ -72,7 +72,7 @@ Copy-Item .env.example .env
 # Full 10-visit campaign + 4 waitlist fills + SQL & Mongo demo queries + double-booking proof
 python main.py demo
 
-# Run all 8 required test cases and regenerate outputs/TEST_CASES_REPORT.md
+# Run all 8 core scenario test cases and regenerate outputs/TEST_CASES_REPORT.md
 python main.py test-cases
 
 # Generate 1 successful + 1 controlled failed trace (uploads to LangSmith if API key set)
@@ -104,7 +104,15 @@ python main.py demo
    LANGSMITH_API_KEY=lsv2_pt_...
    LANGSMITH_PROJECT=voice-ai-repair-agent
    ```
-3. Run `python main.py traces`, open the `voice-ai-repair-agent` project in LangSmith, toggle **"Share"** on both runs (`SUCCESSFUL_TRACE_V001_HAPPY_PATH` and `FAILED_TRACE_V004_DB_DOUBLE_BOOKING`), and paste the two public URLs into your submission!
+3. Run `python main.py traces`, open the `voice-ai-repair-agent` project in LangSmith, and toggle **"Share"** on both runs (`SUCCESSFUL_TRACE_V001_HAPPY_PATH` and `FAILED_TRACE_V004_DB_DOUBLE_BOOKING`) to generate public trace URLs.
+
+## One-Click Cloud Deployment (Live Link)
+
+The repo includes a `Dockerfile`, `.dockerignore`, `Procfile`, and `render.yaml` so you can deploy the FastAPI dashboard directly:
+
+- **Render (Blueprint):** Push to GitHub → Render Dashboard → **New → Blueprint** → select `voice-ai-repair-agent` → **Apply**. Uses `Dockerfile` with health check `/healthz` and defaults to `LLM_PROVIDER=mock` so the live demo starts immediately with zero paid API keys. (Add `GEMINI_API_KEY`, `LANGSMITH_API_KEY`, `POSTGRES_URL`, or `MONGO_URI` in Render's Environment tab if desired.)
+- **Railway:** Create a new project from the GitHub repo; Railway auto-detects `Dockerfile` / `Procfile` and exposes `$PORT`.
+- **Docker locally:** `docker build -t voice-ai-repair-agent . && docker run -p 8000:8000 voice-ai-repair-agent`
 
 ---
 
@@ -134,10 +142,10 @@ voice-ai-repair-agent/
 │   ├── flow_diagram.md             # Mermaid flow diagram
 │   ├── integration_design.html     # Print-ready 1-page integration blueprint
 │   ├── integration_design.md       # Markdown version
-│   ├── DEMO_SCRIPT_3MIN.md         # Timestamped 3-minute video walkthrough script
-│   └── INTERVIEW_CHEATSHEET.md     # 20-minute review prep Q&A
+│   ├── DEMO_SCRIPT_3MIN.md         # Timestamped 3-minute walkthrough script
+│   └── INTERVIEW_CHEATSHEET.md     # Architecture & technical Q&A
 ├── scripts/
-│   ├── run_test_cases.py           # Isolated runner for all 8 required test cases
+│   ├── run_test_cases.py           # Isolated runner for all 8 core scenario test cases
 │   └── run_langsmith_traces.py     # Emits 1 successful + 1 failed trace
 ├── src/
 │   ├── config.py                   # Env & mode resolution

@@ -1,4 +1,4 @@
-"""Pytest verification suite covering all assignment invariants."""
+"""Pytest verification suite covering all core system invariants."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from src.rag.faq_engine import FAQEngine
 from src.schemas import ExtractedVisitDetails
 
 
-def test_all_eight_assignment_cases_pass() -> None:
+def test_all_eight_core_scenarios_pass() -> None:
     report = run_all_test_cases(force_mock=True, write_outputs=False)
     assert report["total"] == 8
     assert report["passed"] == 8, f"Failures: {[r for r in report['results'] if not r['passed']]}"
@@ -593,4 +593,5 @@ def test_round4_validation_and_rag_polish() -> None:
     assert faq.answer("the service").answered is False
 
     with TestClient(app) as client:
+        assert client.get("/healthz").json()["status"] == "ok"
         assert client.post("/api/simulate", json={"visit_id": "   ", "dtmf_sequence": ["1"], "customer_reply": ""}).status_code == 422

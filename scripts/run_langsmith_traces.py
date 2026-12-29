@@ -160,7 +160,7 @@ def run_traces(failure_mode: str = "db_double_booking") -> dict[str, Any]:
                 ok_state,
                 config={
                     "run_name": "SUCCESSFUL_TRACE_V001_HAPPY_PATH",
-                    "tags": ["assignment-trace", "status:success", "V001"],
+                    "tags": ["voice-agent-trace", "status:success", "V001"],
                     "callbacks": [ok_rec],
                 },
             )
@@ -216,7 +216,7 @@ def run_traces(failure_mode: str = "db_double_booking") -> dict[str, Any]:
                     fail_state,
                     config={
                         "run_name": f"FAILED_TRACE_V004_{failure_mode.upper()}",
-                        "tags": ["assignment-trace", "status:error", failure_mode],
+                        "tags": ["voice-agent-trace", "status:error", failure_mode],
                         "callbacks": [fail_rec],
                     },
                 )

@@ -166,7 +166,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Voice AI Repair Agent CLI")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("demo", help="Run the full 10-visit + 4-waitlist campaign demo")
-    sub.add_parser("test-cases", help="Run all 8 required test cases")
+    sub.add_parser("test-cases", help="Run all 8 core scenario test cases")
     sub.add_parser("traces", help="Generate 1 successful + 1 failed LangSmith trace")
     sub.add_parser("interactive", help="Interactively simulate a customer call")
     sub.add_parser("serve", help="Start the FastAPI web demo dashboard on :8000")
@@ -189,9 +189,12 @@ def main() -> None:
     elif cmd == "interactive":
         cmd_interactive()
     elif cmd == "serve":
+        import os
         import uvicorn
 
-        uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=False)
+        host = os.getenv("HOST", "127.0.0.1")
+        port = int(os.getenv("PORT", "8000"))
+        uvicorn.run("app:app", host=host, port=port, reload=False)
 
 
 if __name__ == "__main__":

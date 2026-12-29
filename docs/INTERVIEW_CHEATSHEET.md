@@ -1,6 +1,6 @@
-# 20-Minute Technical Review Cheatsheet
+# Architecture & Technical Q&A
 
-Keep this open while preparing for your interview review — every question reviewers love to ask, with sharp, honest answers grounded in your actual code.
+Key engineering trade-offs, design rationale, and honest limitations behind **HomeCare Voice AI Repair Agent**, grounded in the actual codebase.
 
 ---
 
@@ -38,4 +38,4 @@ Keep this open while preparing for your interview review — every question revi
 ### 8. Honest limitation check (shows maturity!)
 - **TF-IDF vs Dense Embeddings:** For a small 7-section FAQ, hybrid word+char TF-IDF has zero cold-start latency, zero API cost, and handles Hinglish typos well. At 500+ FAQ docs, I would upgrade to multilingual dense embeddings (e.g., `text-embedding-004` / `bge-m3`) + reranker + pgvector/Qdrant, while keeping the exact same abstention interface.
 - **Text simulation vs Live Voice:** Live Twilio/Exotel integration needs streaming STT (Deepgram/Sarvam AI for Indian accents & code-mixed Hinglish), barge-in handling, and TTS latency under ~1.2s p95 — documented in `docs/integration_design.html`.
-- **SQLite/JSONL local mirror:** Used transparently by default so evaluators can run everything in 2 seconds without Docker; live Postgres 16 + MongoDB 7 boot cleanly via `docker compose up -d`.
+- **SQLite/JSONL local mirror:** Used transparently by default so anyone can run the full stack in seconds without Docker; live Postgres 16 + MongoDB 7 boot cleanly via `docker compose up -d`.

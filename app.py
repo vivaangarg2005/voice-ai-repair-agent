@@ -83,6 +83,19 @@ def flow_svg() -> FileResponse:
     return FileResponse(PROJECT_ROOT / "docs" / "flow_diagram.svg", media_type="image/svg+xml")
 
 
+@app.get("/healthz")
+def healthz() -> dict[str, Any]:
+    _bootstrap()
+    settings = _state["settings"]
+    return {
+        "status": "ok",
+        "visit_date": settings.visit_date,
+        "relational_backend": _state["db"].backend_name,
+        "document_backend": _state["mongo"].backend_name,
+        "llm_mode": _state["graph"].extractor.llm_mode,
+    }
+
+
 @app.get("/api/state")
 def get_state() -> dict[str, Any]:
     _bootstrap()

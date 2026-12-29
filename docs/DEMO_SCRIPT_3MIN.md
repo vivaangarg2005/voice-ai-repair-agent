@@ -1,4 +1,4 @@
-# 3-Minute Demo Video Script
+# 3-Minute Walkthrough Script
 
 Record your screen at 1080p with **terminal + browser (`http://127.0.0.1:8000`)** open. Start the server beforehand with `python main.py serve`.
 

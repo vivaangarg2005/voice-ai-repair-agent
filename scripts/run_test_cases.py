@@ -1,4 +1,4 @@
-"""Runs all 8 required assignment test cases in isolation and writes JSON + Markdown reports."""
+"""Runs all 8 core scenario test cases in isolation and writes JSON + Markdown reports."""
 
 from __future__ import annotations
 
@@ -288,7 +288,7 @@ def run_all_test_cases(*, force_mock: bool = False, write_outputs: bool = True) 
             json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
         )
         md_lines = [
-            "# Test Cases Results Report (8 / 8 Required Scenarios)",
+            "# Test Cases Results Report (8 / 8 Core Scenarios)",
             "",
             f"**Summary:** {summary['passed']} / {summary['total']} PASSED",
             "",

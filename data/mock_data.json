@@ -1,6 +1,6 @@
 {
   "visit_date": "2026-12-29",
-  "note": "100% synthetic mock data for AI/ML Intern Assignment. No real phone numbers or customer PII.",
+  "note": "100% synthetic mock data for HomeCare Voice AI Repair Agent. No real phone numbers or customer PII.",
   "time_slots": [
     { "slot_code": "MORNING_09_12", "display_label": "09:00 - 12:00", "start_hour": 9, "end_hour": 12 },
     { "slot_code": "AFTERNOON_12_15", "display_label": "12:00 - 15:00", "start_hour": 12, "end_hour": 15 },
