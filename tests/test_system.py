@@ -316,3 +316,262 @@ def test_parity_placeholders_zone_alternatives_and_pg_schema(tmp_path: Path) -> 
 
     db.close()
     mongo.close()
+
+
+def test_settings_dynamic_env_and_campaign_visit_date_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VISIT_DATE", "2030-01-15")
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    s = get_settings()
+    assert s.visit_date == "2030-01-15"
+    assert s.resolve_llm_mode() == "mock_offline"
+
+    db = SQLiteRelationalStore(tmp_path / "date.sqlite")
+    mongo = LocalMongoDocumentStore(tmp_path / "date.jsonl")
+    graph = create_repair_graph(settings=s, relational_store=db, document_store=mongo)
+    summary = run_daily_campaign(settings=s, db=db, mongo=mongo, graph=graph)
+
+    assert summary["visit_date"] == "2030-01-15"
+    assert len(db.list_visits("2030-01-15")) >= 10
+    assert len(summary["schedule_by_technician"]) >= 1
+    db.close()
+    mongo.close()
+
+
+def test_sqlite_check_constraints_and_thread_safety(tmp_path: Path) -> None:
+    import concurrent.futures
+
+    settings = replace(get_settings(), llm_provider="mock")
+    db = SQLiteRelationalStore(tmp_path / "chk.sqlite")
+    mongo = LocalMongoDocumentStore(tmp_path / "chk.jsonl")
+    db.reset_and_seed(load_mock_data(settings))
+
+    with pytest.raises(sqlite3.IntegrityError):
+        db.update_visit_status("V001", status="TOTALLY_BOGUS_STATUS", priority="FAKE_PRIO")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.record_call_response(
+            session_id="S",
+            visit_id="V001",
+            customer_id="C001",
+            attempt_number=1,
+            dtmf_digit="1",
+            response_type="BOGUS",
+            agent_reply="hi",
+            idempotency_key="bogus-chk",
+        )
+
+    # Concurrent reads/writes on shared SQLite + LocalMongoDocumentStore must succeed cleanly
+    def write_session(i: int) -> None:
+        db.record_call_response(
+            session_id=f"CONC-{i}",
+            visit_id="V001",
+            customer_id="C001",
+            attempt_number=i + 1,
+            dtmf_digit="1",
+            response_type="CONFIRMED",
+            agent_reply=f"ok {i}",
+            idempotency_key=f"conc-{i}",
+        )
+        mongo.save_call_session(
+            {
+                "session_id": f"CONC-{i}",
+                "visit_id": "V001",
+                "customer_id": "C001",
+                "visit_date": settings.visit_date,
+                "routed_to_human": i % 2 == 0,
+                "handoff_priority": "P2_UNCLEAR" if i % 2 == 0 else None,
+                "created_at": f"2026-12-29T10:00:{i:02d}+00:00",
+                "transcript": [],
+                "agent_logs": [],
+            }
+        )
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(write_session, range(12)))
+
+    assert len(db.get_call_responses("V001")) == 12
+    assert len(mongo.all_sessions()) == 12
+    handoffs = mongo.find_human_handoffs(settings.visit_date)
+    created_times = [h["created_at"] for h in handoffs]
+    assert created_times == sorted(created_times, reverse=True)
+
+    db.close()
+    mongo.close()
+
+
+def test_workflow_cancel_language_empty_reschedule_and_extractor_breaker(tmp_path: Path) -> None:
+    from src.llm.extractor import DetailExtractor
+
+    settings = replace(get_settings(), llm_provider="mock")
+    db = SQLiteRelationalStore(tmp_path / "wf2.sqlite")
+    mongo = LocalMongoDocumentStore(tmp_path / "wf2.jsonl")
+    graph = create_repair_graph(settings=settings, relational_store=db, document_store=mongo)
+    db.reset_and_seed(load_mock_data(settings))
+
+    # V003 Hinglish cancel must persist language_detected="hinglish" in MongoDB
+    graph.run_visit(
+        visit_id="V003",
+        dtmf_sequence=["2"],
+        customer_reply="Kal ghar par koi nahi rahega, please cancel kar dijiye.",
+    )
+    assert mongo.find_session_by_visit("V003")["language_detected"] == "hinglish"
+
+    # DTMF 3 with empty reply must route to human instead of silently rescheduling to old slot
+    empty_resched = graph.run_visit(visit_id="V004", dtmf_sequence=["3"], customer_reply="")
+    assert empty_resched["final_status"] == "HUMAN_HANDOFF_UNCLEAR"
+    assert empty_resched["routed_to_human"] is True
+    assert empty_resched.get("assigned_technician_id") is None
+
+    # Extractor: dict return validated; None return falls back cleanly; circuit breaker opens after 2 errors
+    class FakeChain:
+        def __init__(self, responses):
+            self.responses = list(responses)
+            self.calls = 0
+
+        def invoke(self, _inp):
+            val = self.responses[self.calls]
+            self.calls += 1
+            if isinstance(val, Exception):
+                raise val
+            return val
+
+    ext = DetailExtractor(settings)
+    ext.llm_mode = "fake:test"
+    ext._structured_chain = FakeChain([{"customer_intent": "CONFIRM", "language_detected": "en"}])
+    res_dict, mode_dict = ext.extract(customer_reply="Morning 9 to 12", appliance_type="AC", dtmf_intent="CONFIRM")
+    assert res_dict.slot_code == "MORNING_09_12" and mode_dict == "fake:test"
+
+    ext._structured_chain = FakeChain([None])
+    _, mode_none = ext.extract(customer_reply="Morning 9 to 12", appliance_type="AC", dtmf_intent="CONFIRM")
+    assert mode_none == "fake:test->fallback_guardrail"
+
+    failing = FakeChain([RuntimeError("503"), RuntimeError("503"), RuntimeError("should not be called")])
+    ext._structured_chain = failing
+    ext._consecutive_failures = 0
+    ext._circuit_open_until = 0.0
+    ext.extract(customer_reply="AC issue", appliance_type="AC", dtmf_intent="CONFIRM")
+    ext.extract(customer_reply="AC issue", appliance_type="AC", dtmf_intent="CONFIRM")
+    _, mode_open = ext.extract(customer_reply="AC issue", appliance_type="AC", dtmf_intent="CONFIRM")
+    assert mode_open == "fake:test->circuit_open_guardrail"
+    assert failing.calls == 2
+
+    db.close()
+    mongo.close()
+
+
+def test_extended_guardrails_and_rag_round2() -> None:
+    # Negated / past-tense cancel false positives
+    assert deterministic_extract("Actually do not cancel my visit, I will be home").customer_intent != "CANCEL"
+    assert deterministic_extract("Cancel mat karna, please confirm morning 9 to 12").customer_intent != "CANCEL"
+    past = deterministic_extract("Aaj dopahar ko ghar par nahi tha, kal subah 9 se 12 bhejo")
+    assert past.customer_intent != "CANCEL" and past.slot_code == "MORNING_09_12"
+
+    # Hazards & Hinglish language detection & non-landmark parts
+    sc = deterministic_extract("There is a short-circuit in my washing machine")
+    assert sc.is_urgent is True and "short circuit" in (sc.appliance_problem or "").lower()
+
+    fire_hi = deterministic_extract("Mere microwave mein aag lag gayi")
+    assert fire_hi.is_urgent is True and fire_hi.language_detected == "hinglish"
+
+    dnd_hi = deterministic_extract("Mujhe phone mat karo please")
+    assert dnd_hi.dnd_requested is True and dnd_hi.language_detected == "hinglish"
+
+    plug = deterministic_extract("My AC has a burnt smell near the plug")
+    assert plug.is_urgent is True and plug.address_landmark is None
+
+    # Hinglish / English problems & reschedule & ask-question precedence
+    assert deterministic_extract("Mera AC thanda nahi ho raha").appliance_problem == "Not cooling properly"
+    assert deterministic_extract("AC kaam nahi kar raha hai").appliance_problem == "Appliance not working"
+    assert deterministic_extract("AC se pani gir raha hai").appliance_problem == "Water dripping from unit"
+    assert deterministic_extract("Washing machine not spinning").appliance_problem == "Not spinning properly"
+    assert deterministic_extract("Geyser heating element broken").appliance_problem == "Heating element faulty"
+    assert deterministic_extract("Please reschedule to evening 3 to 6").customer_intent == "RESCHEDULE"
+    sample7 = deterministic_extract("Microwave garam nahi kar raha, Rajendra Place Patel Chest ke paas. How much will the repair cost?")
+    assert sample7.customer_intent == "ASK_QUESTION"
+
+    # RAG round 2: cash, visiting fee, RO replacement cost, Hinglish unknown repair quotes
+    faq = FAQEngine(get_settings().kb_path, similarity_threshold=get_settings().rag_similarity_threshold)
+    cash = faq.answer("Do you accept cash?")
+    assert cash.answered is True and "cash" in cash.answer.lower()
+    visiting = faq.answer("What is the visiting fee?")
+    assert visiting.answered is True and "199" in visiting.answer
+    ro_rep = faq.answer("What is the RO filter replacement cost?")
+    assert ro_rep.answered is False and ro_rep.escalate_to_human is True and "199" in ro_rep.answer
+    gas_hi = faq.answer("Mera AC gas refill kitna kharcha hoga?")
+    assert gas_hi.answered is False and gas_hi.escalate_to_human is True and "repair cost" in (gas_hi.escalation_reason or "").lower()
+    marammat = faq.answer("Mere fridge ki marammat ka kharcha kitna hoga?")
+    assert marammat.answered is False and marammat.escalate_to_human is True and "repair cost" in (marammat.escalation_reason or "").lower()
+    # Off-topic still abstains
+    assert faq.answer("Do you fix dishwashers?").answered is False
+    assert faq.answer("Can I get a refund?").answered is False
+
+
+def test_round3_rag_guardrails_dnd_mongo_and_workflow(tmp_path: Path) -> None:
+    # 1. RAG false-positive fix, synonym recall, Devanagari recall & snippet selection
+    faq = FAQEngine(get_settings().kb_path, similarity_threshold=get_settings().rag_similarity_threshold)
+    assert faq.answer("Do you offer refunds or discounts?").answered is False
+    assert faq.answer("What are your timings?").answered is True
+    assert faq.answer("How can I pay?").answered is True
+    assert faq.answer("Do you work on Sundays?").answered is True
+    assert faq.answer("What is your DND policy?").answered is True
+    assert "349" in faq.answer("What is the charge for geyser servicing?").answer
+    assert "299" in faq.answer("What is the charge for fridge tune-up?").answer
+    assert faq.answer("What is the price of AC gas refilling?").escalate_to_human is True
+    assert faq.answer("How much is a new compressor?").escalate_to_human is True
+    wm_hi = faq.answer("वाशिंग मशीन क्लीनिंग प्राइस?")
+    assert wm_hi.answered is True and "349" in wm_hi.answer
+    assert faq.answer("कैंसिल करने का कोई चार्ज है?").answered is True
+    assert faq.answer("मेरे एसी की मरम्मत का खर्च कितना होगा?").escalate_to_human is True
+
+    # 2. Disjunctive multi-slot, out-of-range times, benign/negated hazards, cancel overrides, exclamations
+    for ambiguous_txt in ("Morning or evening works", "9 to 12 or 12 to 3", "Call me after 5 pm", "Come before noon tomorrow"):
+        res = deterministic_extract(ambiguous_txt)
+        assert res.is_ambiguous is True and res.slot_code is None
+
+    assert deterministic_extract("I have a fire alarm next to the fridge, fridge not cooling").is_urgent is False
+    assert deterministic_extract("Fridge se smoke nahi aa raha, sirf door loose hai").is_urgent is False
+    assert deterministic_extract("No burning smell, just cooling issue").is_urgent is False
+    assert deterministic_extract("Actually I will be travelling tomorrow").customer_intent == "CANCEL"
+    assert deterministic_extract("Please cancel my appointment tomorrow").customer_intent == "CANCEL"
+    assert deterministic_extract("My washing machine is not draining water").appliance_problem == "Drainage issue (not draining water)"
+    assert deterministic_extract("Shocked by the high price of repair!").customer_question is None
+
+    # 3. Direct mark_customer_dnd releases scheduled slots & halts active visits
+    settings = replace(get_settings(), llm_provider="mock")
+    db = SQLiteRelationalStore(tmp_path / "r3.sqlite")
+    mongo = LocalMongoDocumentStore(tmp_path / "r3.jsonl")
+    graph = create_repair_graph(settings=settings, relational_store=db, document_store=mongo)
+    run_daily_campaign(settings=settings, db=db, mongo=mongo, graph=graph)
+
+    db.mark_customer_dnd("C002", "direct opt-out")
+    assert all(r["visit_id"] != "V002" for r in db.get_tomorrow_schedule_by_technician(settings.visit_date))
+    assert db.get_visit_context("V002")["status"] == "DND_OPT_OUT"
+
+    # 4. find_session_by_visit returns newest created_at (matching MongoDocumentStore)
+    mongo.save_call_session(
+        {"session_id": "OLD-SES", "visit_id": "V099", "customer_id": "C001", "visit_date": settings.visit_date, "created_at": "2026-12-29T01:00:00+00:00", "routed_to_human": False, "transcript": [], "agent_logs": []}
+    )
+    mongo.save_call_session(
+        {"session_id": "NEW-SES", "visit_id": "V099", "customer_id": "C001", "visit_date": settings.visit_date, "created_at": "2026-12-29T09:00:00+00:00", "routed_to_human": False, "transcript": [], "agent_logs": []}
+    )
+    mongo.save_call_session(
+        {"session_id": "BACKFILLED-OLDER", "visit_id": "V099", "customer_id": "C001", "visit_date": settings.visit_date, "created_at": "2026-12-29T02:00:00+00:00", "routed_to_human": False, "transcript": [], "agent_logs": []}
+    )
+    assert mongo.find_session_by_visit("V099")["session_id"] == "NEW-SES"
+
+    # 5. DTMF 2 contradicted by "do not cancel" pauses cancellation for human check
+    conflict = graph.run_visit(visit_id="V001", dtmf_sequence=["2"], customer_reply="Actually do not cancel, confirm morning 9 to 12")
+    assert conflict["final_status"] == "HUMAN_HANDOFF_UNCLEAR"
+    assert conflict["routed_to_human"] is True
+
+    # 6. OVERRIDE_CANCEL still answers accompanying cancellation-fee FAQ via RAG
+    c3_faq = graph.run_visit(visit_id="V007", dtmf_sequence=["1"], customer_reply="Actually, I will not be home. Is there a cancellation fee?")
+    assert c3_faq["final_status"] == "CANCELLED"
+    assert c3_faq["rag_interactions"] and c3_faq["rag_interactions"][0]["answered"] is True
+    assert "free of charge" in (c3_faq["final_customer_message"] or "").lower()
+
+    # 7. Postgres schema migration guard & thread-safe tx helper presence
+    pg_schema = (PROJECT_ROOT / "db" / "postgres" / "schema.sql").read_text(encoding="utf-8")
+    assert "ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS allow_alternate_slot" in pg_schema
+
+    db.close()
+    mongo.close()

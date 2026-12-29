@@ -9,6 +9,8 @@ from __future__ import annotations
 import copy
 import json
 import os
+import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Optional, Protocol
 
@@ -45,59 +47,78 @@ class LocalMongoDocumentStore:
     def __init__(self, jsonl_path: Path) -> None:
         self.jsonl_path = jsonl_path
         self.jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
         self._docs: list[dict[str, Any]] = []
         self._load()
 
     def _load(self) -> None:
-        self._docs = []
-        if self.jsonl_path.exists():
-            for line in self.jsonl_path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line:
-                    self._docs.append(json.loads(line))
+        with self._lock:
+            self._docs = []
+            if self.jsonl_path.exists():
+                for line in self.jsonl_path.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if line:
+                        self._docs.append(json.loads(line))
 
     def _flush(self) -> None:
         text = "\n".join(json.dumps(d, ensure_ascii=False) for d in self._docs)
         content = (text + "\n") if text else ""
-        tmp_path = self.jsonl_path.with_suffix(self.jsonl_path.suffix + ".tmp")
-        tmp_path.write_text(content, encoding="utf-8")
-        os.replace(tmp_path, self.jsonl_path)
+        fd, tmp_name = tempfile.mkstemp(dir=str(self.jsonl_path.parent), prefix=".mongo_", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(content)
+            os.replace(tmp_name, self.jsonl_path)
+        except Exception:
+            if os.path.exists(tmp_name):
+                os.unlink(tmp_name)
+            raise
 
     def close(self) -> None:
         pass
 
     def reset(self) -> None:
-        self._docs = []
-        self._flush()
+        with self._lock:
+            self._docs = []
+            self._flush()
 
     def save_call_session(self, doc: dict[str, Any]) -> str:
         session_id = doc["session_id"]
         clean = json.loads(json.dumps(doc, ensure_ascii=False, default=str))
-        self._docs = [d for d in self._docs if d.get("session_id") != session_id]
-        self._docs.append(clean)
-        self._flush()
+        with self._lock:
+            self._docs = [d for d in self._docs if d.get("session_id") != session_id]
+            self._docs.append(clean)
+            self._flush()
         return session_id
 
     def find(self, query: dict[str, Any]) -> list[dict[str, Any]]:
-        results = []
-        for doc in self._docs:
-            if all(_get_nested(doc, k) == v for k, v in query.items()):
-                results.append(copy.deepcopy(doc))
-        return results
+        with self._lock:
+            results = []
+            for doc in self._docs:
+                if all(_get_nested(doc, k) == v for k, v in query.items()):
+                    results.append(copy.deepcopy(doc))
+            return results
 
     def find_human_handoffs(self, visit_date: Optional[str] = None) -> list[dict[str, Any]]:
         q: dict[str, Any] = {"routed_to_human": True}
         if visit_date:
             q["visit_date"] = visit_date
         docs = self.find(q)
-        return sorted(docs, key=lambda d: (d.get("handoff_priority") or "P9", d.get("visit_id") or ""))
+        # Matches db/mongodb/queries.js: .sort({ handoff_priority: 1, created_at: -1 })
+        docs.sort(key=lambda d: d.get("created_at") or "", reverse=True)
+        docs.sort(key=lambda d: d.get("handoff_priority") or "P9")
+        return docs
 
     def find_session_by_visit(self, visit_id: str) -> Optional[dict[str, Any]]:
         matches = self.find({"visit_id": visit_id})
-        return matches[-1] if matches else None
+        if not matches:
+            return None
+        # Match MongoDocumentStore: newest created_at first
+        matches.sort(key=lambda d: d.get("created_at") or "", reverse=True)
+        return matches[0]
 
     def all_sessions(self) -> list[dict[str, Any]]:
-        return copy.deepcopy(self._docs)
+        with self._lock:
+            return copy.deepcopy(self._docs)
 
     def get_human_handoff_mongo_query(self) -> str:
         return """db.call_sessions.find(
@@ -140,7 +161,7 @@ class MongoDocumentStore:
         q: dict[str, Any] = {"routed_to_human": True}
         if visit_date:
             q["visit_date"] = visit_date
-        return list(self.col.find(q, {"_id": 0}).sort([("handoff_priority", 1), ("visit_id", 1)]))
+        return list(self.col.find(q, {"_id": 0}).sort([("handoff_priority", 1), ("created_at", -1)]))
 
     def find_session_by_visit(self, visit_id: str) -> Optional[dict[str, Any]]:
         return self.col.find_one({"visit_id": visit_id}, {"_id": 0}, sort=[("created_at", -1)])

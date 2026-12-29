@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -336,6 +337,44 @@ class RepairVoiceGraph:
                     transcript.append(_turn("customer", f"Pressed 2 (Cancel) — {raw_reply}", {"dtmf": "2"}))
                     return _safety_interrupt_response("2", idx + 1, cancel_hazard)
 
+                # Conflict guard: customer pressed 2 by mistake while verbally saying "do not cancel"
+                if re.search(r"\b(?:do\s+not|don'?t)\s+cancel\b|\bcancel\s+mat\s+kar", raw_reply, re.IGNORECASE):
+                    lang = detect_language(raw_reply)
+                    msg = (
+                        "You pressed 2 (Cancel), but your message asks NOT to cancel. "
+                        "I haven't cancelled your visit yet — routing to a human coordinator to confirm safely."
+                    )
+                    self.db.record_call_response(
+                        session_id=session_id,
+                        visit_id=visit_id,
+                        customer_id=customer_id,
+                        attempt_number=idx,
+                        dtmf_digit="2",
+                        response_type="CANCELLED",
+                        agent_reply=msg,
+                        customer_utterance=raw_reply,
+                        language_detected=lang,
+                        idempotency_key=f"{session_id}:att{idx}:2",
+                    )
+                    transcript.append(_turn("customer", f"Pressed 2 (Cancel) — {raw_reply}", {"dtmf": "2"}))
+                    transcript.append(_turn("agent", msg, {"stage": "dtmf_text_conflict"}))
+                    logs.append(_log("calling_agent", "dtmf_text_conflict", "DTMF 2 contradicted by 'do not cancel' text; held for human."))
+                    return {
+                        "call_outcome": "CANCELLED",
+                        "dtmf_intent": "UNCLEAR",
+                        "language_detected": lang,
+                        "attempts_used": attempts,
+                        "routed_to_human": True,
+                        "handoff_priority": "P2_UNCLEAR",
+                        "handoff_reason": "DTMF 2 (Cancel) contradicted verbal 'do not cancel' request.",
+                        "final_status": "HUMAN_HANDOFF_UNCLEAR",
+                        "final_customer_message": msg,
+                        "one_line_reason": "DTMF 2 conflicted with 'do not cancel' message; paused cancellation for human check.",
+                        "next_route": "human_handoff",
+                        "transcript": transcript,
+                        "agent_logs": logs,
+                    }
+
                 reply = (
                     "Got it, I have cancelled tomorrow's repair visit with no cancellation fee. "
                     "Your slot will be freed for another customer. Call us anytime to rebook."
@@ -355,9 +394,11 @@ class RepairVoiceGraph:
                 transcript.append(_turn("customer", f"Pressed 2 (Cancel){' — ' + raw_reply if raw_reply else ''}", {"dtmf": "2"}))
                 transcript.append(_turn("agent", reply, {"stage": "cancel_confirm"}))
                 logs.append(_log("calling_agent", "dtmf_cancel", f"Attempt {idx}: pressed 2 -> routing to decision_agent to free slot."))
+                lang = detect_language(raw_reply)
                 return {
                     "call_outcome": "CANCELLED",
                     "dtmf_intent": "CANCEL",
+                    "language_detected": lang,
                     "attempts_used": attempts,
                     "final_customer_message": reply,
                     "next_route": "decision_agent",
@@ -477,8 +518,11 @@ class RepairVoiceGraph:
                     }
 
         # Fallback safeguard
+        self.db.release_schedule_slot(visit_id)
         return {
             "call_outcome": "NO_ANSWER",
+            "final_status": "NO_ANSWER",
+            "language_detected": detect_language(raw_reply),
             "next_route": "human_handoff",
             "routed_to_human": True,
             "handoff_priority": "P3_NO_ANSWER",
@@ -491,6 +535,26 @@ class RepairVoiceGraph:
     # ── Node 2: Detail Agent (LangChain + Structured JSON + Safety Backstop) ─
     def detail_agent_node(self, state: VoiceAgentState) -> dict[str, Any]:
         raw_reply = (state.get("customer_reply") or "").strip()
+        # Pressing 3 (Reschedule) without saying a new slot must NOT silently rebook the old slot
+        if state.get("dtmf_intent") == "RESCHEDULE" and not raw_reply and state.get("force_failure") != "llm_parse_error":
+            clarify_msg = (
+                "I didn't catch your preferred new time slot. Please share a 3-hour window "
+                "(9-12 Morning, 12-3 Afternoon, or 3-6 Evening). I'm passing this to a human coordinator to reschedule you."
+            )
+            return {
+                "extracted_json": None,
+                "language_detected": "en",
+                "routed_to_human": True,
+                "handoff_priority": "P2_UNCLEAR",
+                "handoff_reason": "Customer requested reschedule (DTMF 3) without providing a preferred new time slot.",
+                "final_status": "HUMAN_HANDOFF_UNCLEAR",
+                "final_customer_message": clarify_msg,
+                "one_line_reason": "Pressed 3 to reschedule but provided no new slot; routed to human to confirm time window.",
+                "next_route": "human_handoff",
+                "transcript": [_turn("agent", clarify_msg, {"stage": "empty_reschedule_handoff"})],
+                "agent_logs": [_log("detail_agent", "empty_reschedule", "DTMF 3 received with empty follow-up reply.")],
+            }
+
         transcript = [_turn("customer", raw_reply, {"stage": "detail_reply"})] if raw_reply else []
         force_parse_error = state.get("force_failure") == "llm_parse_error"
 
@@ -582,6 +646,13 @@ class RepairVoiceGraph:
                 "even though you pressed 1 earlier, so our technician won't travel unnecessarily. "
                 "Your slot is now freed for another customer."
             )
+            rag_records: list[dict[str, Any]] = []
+            if details.customer_question:
+                rag_res = self.faq.answer(details.customer_question)
+                rag_records.append(rag_res.model_dump())
+                if rag_res.answered:
+                    override_msg = f"{override_msg} | {rag_res.answer}"
+                    transcript.append(_turn("agent", rag_res.answer, {"stage": "rag_answer", "answered": True, "citations": rag_res.citations}))
             self.db.record_call_response(
                 session_id=state["session_id"],
                 visit_id=state["visit_id"],
@@ -600,6 +671,7 @@ class RepairVoiceGraph:
                 "extracted_json": extracted,
                 "language_detected": details.language_detected,
                 "llm_mode": exec_mode,
+                "rag_interactions": rag_records,
                 "call_outcome": "OVERRIDE_CANCEL",
                 "final_customer_message": override_msg,
                 "next_route": "decision_agent",

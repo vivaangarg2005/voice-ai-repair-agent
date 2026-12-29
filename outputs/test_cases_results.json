@@ -78,7 +78,7 @@
       "routed_to_human": true,
       "handoff_priority": "P2_UNCLEAR",
       "agent_message": "Thanks! To avoid technician delay, I need an exact 3-hour slot (9-12 Morning, 12-3 Afternoon, or 3-6 Evening). I'm passing this to a human coordinator to confirm your exact time window.",
-      "one_line_reason": "Ambiguous time preference (sometime after lunch, maybe); routed to human to confirm exact slot.",
+      "one_line_reason": "Ambiguous time preference (Come sometime after lunch, maybe); routed to human to confirm exact slot.",
       "db_verification": "extracted_json.is_ambiguous=True, slot_code=None; held out of final_schedule."
     },
     {
@@ -116,7 +116,7 @@
       "routed_to_human": true,
       "handoff_priority": "P0_SAFETY",
       "agent_message": "SAFETY ALERT: Please turn off the appliance and switch off the main power MCB immediately (only if safe to touch). Do NOT turn it back on or try to repair it yourself. If you see active fire or gas smell, call 112 right away. I am escalating this to our emergency human specialist right now.",
-      "one_line_reason": "P0 safety escalation: Burning smell reported from the appliance. Do not wait for routine slot.",
+      "one_line_reason": "P0 safety escalation: Burning smell reported from appliance, indicating potential fire hazard. Do not wait for routine slot.",
       "db_verification": "P0_SAFETY alert saved; NOT booked in routine schedule; MongoDB routed_to_human=True."
     },
     {

@@ -88,6 +88,9 @@ CREATE TABLE IF NOT EXISTS waitlist (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Safe upgrade migration for pre-existing volumes created before allow_alternate_slot existed
+ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS allow_alternate_slot BOOLEAN NOT NULL DEFAULT TRUE;
+
 CREATE TABLE IF NOT EXISTS call_responses (
     response_id         BIGSERIAL PRIMARY KEY,
     session_id          TEXT NOT NULL,

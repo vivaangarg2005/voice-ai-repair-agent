@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import tempfile
 import time
@@ -119,8 +118,7 @@ def run_traces(failure_mode: str = "db_double_booking") -> dict[str, Any]:
     traces_dir.mkdir(parents=True, exist_ok=True)
 
     langsmith_enabled = bool(
-        is_configured_secret(os.getenv("LANGSMITH_API_KEY", ""))
-        and os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
+        is_configured_secret(settings.langsmith_api_key) and settings.langsmith_tracing
     )
 
     with tempfile.TemporaryDirectory() as td:

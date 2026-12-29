@@ -45,7 +45,16 @@ def cmd_demo() -> None:
     for v in result["visit_results"]:
         ts = f"{v['assigned_technician_id']} / {v['assigned_slot_code']}" if v["assigned_technician_id"] else "-"
         hum = f"[red]YES ({v['handoff_priority']})[/red]" if v["routed_to_human"] else "[green]No[/green]"
-        t1.add_row(v["visit_id"], v["customer_name"], v["appliance_type"], v["call_outcome"], v["final_status"], ts, hum, v["one_line_reason"])
+        t1.add_row(
+            str(v.get("visit_id") or "-"),
+            str(v.get("customer_name") or "-"),
+            str(v.get("appliance_type") or "-"),
+            str(v.get("call_outcome") or "-"),
+            str(v.get("final_status") or "-"),
+            ts,
+            hum,
+            str(v.get("one_line_reason") or "-"),
+        )
     console.print(t1)
 
     # 2. Waitlist Promotion Table
@@ -122,26 +131,34 @@ def cmd_interactive() -> None:
     mongo = create_document_store(settings)
     graph = create_repair_graph(settings=settings, relational_store=db, document_store=mongo)
     console.print("[bold cyan]Interactive Voice AI Simulator (type 'exit' to quit)[/bold cyan]")
-    while True:
-        visit_id = console.input("\nVisit ID [V001-V010, default V001]: ").strip() or "V001"
-        if visit_id.lower() == "exit":
-            break
-        dtmf = console.input("DTMF sequence (comma-separated, e.g. 1 or 7,7 or no_answer) [1]: ").strip() or "1"
-        reply = console.input("Customer reply (Hindi / Hinglish / English): ").strip()
-        out = graph.run_visit(
-            visit_id=visit_id,
-            dtmf_sequence=[x.strip() for x in dtmf.split(",")],
-            customer_reply=reply,
-        )
-        console.print(Panel(
-            f"[bold]Status:[/bold] {out.get('final_status')}\n"
-            f"[bold]Agent Reply:[/bold] {out.get('final_customer_message')}\n"
-            f"[bold]One-line Reason:[/bold] {out.get('one_line_reason')}\n"
-            f"[bold]Extracted JSON:[/bold] {json.dumps(out.get('extracted_json'), ensure_ascii=False)}",
-            title=f"Session {out.get('session_id')}",
-        ))
-    db.close()
-    mongo.close()
+    try:
+        while True:
+            visit_id = console.input("\nVisit ID [V001-V010, default V001]: ").strip() or "V001"
+            if visit_id.lower() == "exit":
+                break
+            dtmf = console.input("DTMF sequence (comma-separated, e.g. 1 or 7,7 or no_answer) [1]: ").strip() or "1"
+            reply = console.input("Customer reply (Hindi / Hinglish / English): ").strip()
+            try:
+                out = graph.run_visit(
+                    visit_id=visit_id,
+                    dtmf_sequence=[x.strip() for x in dtmf.split(",")],
+                    customer_reply=reply,
+                )
+            except KeyError as exc:
+                console.print(f"[red]Invalid visit ID:[/red] {exc}")
+                continue
+            console.print(Panel(
+                f"[bold]Status:[/bold] {out.get('final_status')}\n"
+                f"[bold]Agent Reply:[/bold] {out.get('final_customer_message')}\n"
+                f"[bold]One-line Reason:[/bold] {out.get('one_line_reason')}\n"
+                f"[bold]Extracted JSON:[/bold] {json.dumps(out.get('extracted_json'), ensure_ascii=False)}",
+                title=f"Session {out.get('session_id')}",
+            ))
+    except (EOFError, KeyboardInterrupt):
+        console.print("\n[dim]Exiting simulator.[/dim]")
+    finally:
+        db.close()
+        mongo.close()
 
 
 def main() -> None:

@@ -493,10 +493,10 @@
   <main class="container">
     <div class="status-bar">
       <div class="actions">
-        <button onclick="runCampaign()">Run 10-Visit Campaign</button>
-        <button class="secondary" onclick="runTestCases()">Run 8 Test Cases</button>
-        <button class="danger" onclick="testDoubleBooking()">Test Double-Booking Guard</button>
-        <button class="secondary" onclick="runTraces()">Export LangSmith Traces</button>
+        <button onclick="runCampaign(this)">Run 10-Visit Campaign</button>
+        <button class="secondary" onclick="runTestCases(this)">Run 8 Test Cases</button>
+        <button class="danger" onclick="testDoubleBooking(this)">Test Double-Booking Guard</button>
+        <button class="secondary" onclick="runTraces(this)">Export LangSmith Traces</button>
       </div>
       <div class="badges">
         <span class="badge" id="b-date">Date: ...</span>
@@ -566,8 +566,8 @@
             </div>
           </div>
           <label for="sim-reply">Customer Text / Speech Reply (Hindi, Hinglish, or English)</label>
-          <textarea id="sim-reply" rows="2">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
-          <button onclick="simulateCall()">Simulate Call Through LangGraph</button>
+          <textarea id="sim-reply" rows="2" maxlength="2000">Mera AC cooling nahi kar raha, Saket Metro Gate 2 ke paas, subah 9 se 12 baje.</textarea>
+          <button onclick="simulateCall(this)">Simulate Call Through LangGraph</button>
         </div>
         <div id="sim-result">
           <div class="result" style="color:var(--muted);">
@@ -615,7 +615,7 @@
         <div class="card-head">
           <div>
             <span class="card-kicker">MongoDB Document</span>
-            <h2>Sample Saved Session (V001)</h2>
+            <h2 id="mongo-doc-title">Sample Saved Session (V001)</h2>
           </div>
           <span class="badge">call_sessions</span>
         </div>
@@ -694,8 +694,7 @@
       </div>`;
   }
 
-  async function request(url) {
-    const btn = document.activeElement?.closest('button');
+  async function request(url, btn = null) {
     if (btn) btn.disabled = true;
     try {
       const res = await fetch(url, { method: 'POST' });
@@ -748,7 +747,13 @@
           <td>${esc(d.handoff_reason || '-')}</td>
         </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);">No escalations found.</td></tr>';
 
-      document.getElementById('mongo-doc').textContent = JSON.stringify(s.sample_mongo_doc || {}, null, 2);
+      const sampleDoc = s.sample_mongo_doc || null;
+      document.getElementById('mongo-doc-title').textContent = sampleDoc?.visit_id
+        ? `Sample Saved Session (${sampleDoc.visit_id})`
+        : 'Sample Saved Session';
+      document.getElementById('mongo-doc').textContent = sampleDoc
+        ? JSON.stringify(sampleDoc, null, 2)
+        : '// No saved call session yet.';
 
       document.getElementById('tbl-visits').innerHTML = bookedVisits.map(v => `
         <tr>
@@ -777,15 +782,14 @@
     }
   }
 
-  async function runCampaign() {
-    const d = await request('/api/campaign/run');
+  async function runCampaign(btn) {
+    const d = await request('/api/campaign/run', btn);
     if (!d) return;
     toast(`Campaign complete: ${d.schedule_by_technician.length} scheduled, ${d.human_handoffs.length} human handoffs, ${d.dnd_customers.length} DND.`);
     loadState();
   }
 
-  async function simulateCall() {
-    const btn = document.activeElement?.closest('button');
+  async function simulateCall(btn) {
     if (btn) btn.disabled = true;
     try {
       const body = {
@@ -809,8 +813,8 @@
     }
   }
 
-  async function runTestCases() {
-    const d = await request('/api/test-cases/run');
+  async function runTestCases(btn) {
+    const d = await request('/api/test-cases/run', btn);
     if (!d) return;
     document.getElementById('tc-card').style.display = 'block';
     document.getElementById('tc-badge').textContent = `${d.passed} of ${d.total} passed`;
@@ -827,13 +831,13 @@
     toast(`Test run finished: ${d.passed} of ${d.total} passed`, d.passed === d.total ? 'ok' : 'err');
   }
 
-  async function testDoubleBooking() {
-    const d = await request('/api/test-double-booking');
+  async function testDoubleBooking(btn) {
+    const d = await request('/api/test-double-booking', btn);
     if (d) toast(d.blocked ? `Blocked by ${d.constraint}: ${d.message}` : d.message, d.blocked ? 'ok' : 'err');
   }
 
-  async function runTraces() {
-    const d = await request('/api/traces/run');
+  async function runTraces(btn) {
+    const d = await request('/api/traces/run', btn);
     if (d) toast(`Traces saved. Success: ${d.successful_summary.final_status}. Failure: ${d.failed_summary.error_type}`);
   }
 

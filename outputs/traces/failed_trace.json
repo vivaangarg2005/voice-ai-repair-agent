@@ -1,10 +1,10 @@
 {
   "trace_name": "failed_voice_visit_db_double_booking",
-  "trace_id": "87e73fdd-b1fe-444a-ae59-7cdf70865e46",
+  "trace_id": "05b95e61-32d9-4504-a094-145200e6e53a",
   "langsmith_project": "voice-ai-repair-agent",
   "langsmith_uploaded": false,
   "status": "error",
-  "span_count": 10,
+  "span_count": 9,
   "metadata": {
     "visit_id": "V004",
     "failure_mode": "db_double_booking",
@@ -15,24 +15,24 @@
   },
   "spans": [
     {
-      "run_id": "01a2c043-eb85-74ac-b006-9a0c4a7c3ac0",
+      "run_id": "01a2c073-103c-75c5-850c-ace62aa0e6ff",
       "parent_run_id": null,
       "name": "FAILED_TRACE_V004_DB_DOUBLE_BOOKING",
       "type": "chain",
       "status": "error",
-      "started_at": "2026-12-29T05:26:46.405547+00:00",
+      "started_at": "2026-12-29T06:18:15.996129+00:00",
       "error_type": "SlotConflictError",
       "error_message": "Double-booking blocked by UNIQUE constraint (technician=T1, date=2026-12-29, slot=MORNING_09_12): UNIQUE constraint failed: final_schedule.technician_id, final_schedule.visit_date, final_schedule.slot_code",
-      "latency_ms": 1719.53
+      "latency_ms": 1244.1
     },
     {
-      "run_id": "01a2c043-eb87-768d-99d3-c88b7ee4c3be",
-      "parent_run_id": "01a2c043-eb85-74ac-b006-9a0c4a7c3ac0",
+      "run_id": "01a2c073-103e-70e4-b741-ed3bd8f6a135",
+      "parent_run_id": "01a2c073-103c-75c5-850c-ace62aa0e6ff",
       "name": "calling_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T05:26:46.407181+00:00",
-      "latency_ms": 8.5,
+      "started_at": "2026-12-29T06:18:15.998650+00:00",
+      "latency_ms": 9.93,
       "output_keys": [
         "agent_logs",
         "attempts_used",
@@ -43,22 +43,22 @@
       ]
     },
     {
-      "run_id": "01a2c043-eb8f-7306-abae-d23fa3db8c48",
-      "parent_run_id": "01a2c043-eb87-768d-99d3-c88b7ee4c3be",
+      "run_id": "01a2c073-1048-7499-8bbd-3b8b0475ea8a",
+      "parent_run_id": "01a2c073-103e-70e4-b741-ed3bd8f6a135",
       "name": "_route_after_calling",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T05:26:46.415485+00:00",
-      "latency_ms": 0.11
+      "started_at": "2026-12-29T06:18:16.008434+00:00",
+      "latency_ms": 0.08
     },
     {
-      "run_id": "01a2c043-eb90-76b3-a3b6-3e02ac0eefba",
-      "parent_run_id": "01a2c043-eb85-74ac-b006-9a0c4a7c3ac0",
+      "run_id": "01a2c073-1049-763e-9dbf-ee255675854e",
+      "parent_run_id": "01a2c073-103c-75c5-850c-ace62aa0e6ff",
       "name": "detail_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T05:26:46.416866+00:00",
-      "latency_ms": 1704.67,
+      "started_at": "2026-12-29T06:18:16.009489+00:00",
+      "latency_ms": 1226.95,
       "output_keys": [
         "agent_logs",
         "extracted_json",
@@ -69,60 +69,55 @@
       ]
     },
     {
-      "run_id": "01a2c043-eb91-772d-9471-5ad155810f36",
-      "parent_run_id": "01a2c043-eb90-76b3-a3b6-3e02ac0eefba",
+      "run_id": "01a2c073-1049-763e-9dbf-ee26fd9f8e51",
+      "parent_run_id": "01a2c073-1049-763e-9dbf-ee255675854e",
       "name": "RunnableSequence",
       "type": "chain",
-      "status": "success",
-      "started_at": "2026-12-29T05:26:46.417131+00:00",
-      "latency_ms": 1700.3
+      "status": "error",
+      "started_at": "2026-12-29T06:18:16.009754+00:00",
+      "error_type": "GoogleAPIError",
+      "error_message": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "latency_ms": 1209.28
     },
     {
-      "run_id": "01a2c043-eb91-772d-9471-5ad237fbc911",
-      "parent_run_id": "01a2c043-eb91-772d-9471-5ad155810f36",
+      "run_id": "01a2c073-104a-709f-b8ee-1c23fea5813b",
+      "parent_run_id": "01a2c073-1049-763e-9dbf-ee26fd9f8e51",
       "name": "ChatPromptTemplate",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T05:26:46.417348+00:00",
-      "latency_ms": 0.48
+      "started_at": "2026-12-29T06:18:16.010032+00:00",
+      "latency_ms": 0.62
     },
     {
-      "run_id": "01a2c043-eb92-731a-ac67-613f1a64eb6b",
-      "parent_run_id": "01a2c043-eb91-772d-9471-5ad155810f36",
+      "run_id": "01a2c073-104b-7571-9945-dc773536bd70",
+      "parent_run_id": "01a2c073-1049-763e-9dbf-ee26fd9f8e51",
       "name": "llm_call",
       "type": "llm",
-      "status": "success",
-      "started_at": "2026-12-29T05:26:46.418507+00:00",
-      "latency_ms": 1696.72
+      "status": "error",
+      "started_at": "2026-12-29T06:18:16.011428+00:00",
+      "error_type": "GoogleAPIError",
+      "error_message": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "latency_ms": 1207.37
     },
     {
-      "run_id": "01a2c043-f234-70e3-b472-0d74f46424a7",
-      "parent_run_id": "01a2c043-eb91-772d-9471-5ad155810f36",
-      "name": "PydanticOutputParser",
-      "type": "chain",
-      "status": "success",
-      "started_at": "2026-12-29T05:26:48.116247+00:00",
-      "latency_ms": 1.02
-    },
-    {
-      "run_id": "01a2c043-f239-756a-a58f-54f88799dffe",
-      "parent_run_id": "01a2c043-eb90-76b3-a3b6-3e02ac0eefba",
+      "run_id": "01a2c073-1513-74bc-b591-e0cb851656b7",
+      "parent_run_id": "01a2c073-1049-763e-9dbf-ee255675854e",
       "name": "_route_after_detail",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T05:26:48.121261+00:00",
-      "latency_ms": 0.14
+      "started_at": "2026-12-29T06:18:17.236000+00:00",
+      "latency_ms": 0.24
     },
     {
-      "run_id": "01a2c043-f23b-71f4-b6dc-91bcc2851c5b",
-      "parent_run_id": "01a2c043-eb85-74ac-b006-9a0c4a7c3ac0",
+      "run_id": "01a2c073-1516-72a1-9fe8-a6a830894121",
+      "parent_run_id": "01a2c073-103c-75c5-850c-ace62aa0e6ff",
       "name": "decision_agent",
       "type": "chain",
       "status": "error",
-      "started_at": "2026-12-29T05:26:48.123287+00:00",
+      "started_at": "2026-12-29T06:18:17.238607+00:00",
       "error_type": "SlotConflictError",
       "error_message": "Double-booking blocked by UNIQUE constraint (technician=T1, date=2026-12-29, slot=MORNING_09_12): UNIQUE constraint failed: final_schedule.technician_id, final_schedule.visit_date, final_schedule.slot_code",
-      "latency_ms": 1.38
+      "latency_ms": 1.25
     }
   ]
 }

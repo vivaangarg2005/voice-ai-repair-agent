@@ -12,23 +12,53 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from src.schemas import RAGAnswer
+
+_FAQ_STOP_WORDS = list(ENGLISH_STOP_WORDS | {"offer", "offers", "provide", "provides", "need", "want", "tell", "know"})
 
 # Queries asking for custom/variable repair quotes that are NOT in our fixed routine price list
 UNKNOWN_REPAIR_COST_PATTERNS = [
     r"\brepair\s+(?:cost|price|charge|fee|bill|estimate|quote)\b",
     r"\bcost\s+(?:of|to)\s+(?:repair|fix|replace)\b",
-    r"\bhow\s+much\s+(?:will|would|does|is)\s+(?:it\s+cost\s+to\s+|the\s+)?(?:repair|fix|replace)\b",
+    r"\breplacement\s+(?:cost|price|charge|fee|rate|estimate|quote)\b",
+    r"\bgas\s+refill(?:ing)?\b",
+    r"\bhow\s+much\s+(?:will|would|does|is)\s+(?:it\s+cost\s+to\s+|the\s+|a\s+(?:new\s+)?)?(?:repair|fix|replace|compressor|pcb|motor|magnetron|coil|heating\s+element)\b",
     r"\bhow\s+much\s+(?:to|for)\s+(?:fix|repair|replace)\b",
     r"\bfix(?:ing)?\b.{0,25}\b(?:cost|price|charge|bill|estimate|quote)\b",
     r"\bexact\s+(?:repair|quote|price|cost|bill|estimate)\b",
     r"\btotal\s+(?:repair|bill|cost)\b",
-    r"\b(?:pcb|compressor|motor|gas\s+refill|magnetron|heating\s+element|coil|fan)\s+(?:cost|price|charge|rate|replacement)\b",
-    r"\bkitna\s+(?:kharcha|paisa|bill|cost).*(?:repair|theek|banane)\b",
+    r"\b(?:pcb|compressor|motor|gas\s+refill(?:ing)?|magnetron|heating\s+element|coil|fan)\b.{0,25}\b(?:cost|price|charge|rate|replacement|kharcha|kitna)\b",
+    r"\b(?:kitna|kharcha).{0,30}\b(?:repair|theek|banane|marammat|gas\s+refill|kharcha|kitna)\b",
+    r"\bmarammat\b",
     r"मरम्मत\s+का\s+खर्च|रिपेयर\s+का\s+खर्च|कितना\s+खर्च",
+]
+
+# Light query-time synonym & Hindi Devanagari expansion for valid in-KB FAQ terms
+_QUERY_SYNONYMS: list[tuple[str, str]] = [
+    (r"\bvisiting\s+(?:fee|charge)\b", "visiting doorstep inspection diagnostic visit fee"),
+    (r"\baccept\s+cash\b", "accept cash payment methods"),
+    (r"\bhow\s+(?:can|do)\s+i\s+pay\b", "payment methods upi card cash"),
+    (r"\btimings?\b", "service hours time slots 9am 6pm"),
+    (r"\bsundays?\b", "monday to sunday service hours open"),
+    (r"\bdnd\b", "do not call dnd privacy policy"),
+    (r"\bgeyser\s+servic(?:e|ing)\b", "geyser routine descaling check"),
+    (r"\bfridge\s+tune[\s\-]?up\b", "refrigerator routine gasket check cooling tune-up"),
+    (r"एसी", "ac"),
+    (r"वाशिंग\s*मशीन", "washing machine"),
+    (r"फ्रिज", "fridge refrigerator"),
+    (r"माइक्रोवेव", "microwave"),
+    (r"गीज़र|गीजर", "geyser"),
+    (r"सर्विस", "general cleaning service"),
+    (r"क्लीनिंग", "cleaning"),
+    (r"चार्ज|प्राइस", "price charge"),
+    (r"कैंसिल", "cancel cancellation fee"),
+    (r"वारंटी", "warranty"),
+    (r"पेमेंट", "payment upi cash"),
+    (r"समय|टाइमिंग", "service hours timings"),
+    (r"मरम्मत|रिपेयर", "repair cost"),
 ]
 
 # Routine fixed-service queries that ARE explicitly answered in our KB
@@ -72,7 +102,7 @@ class FAQEngine:
                     cleaned = ln.lstrip("- ").strip()
                     self._entry_texts.append(f"{c.section_title}\n{cleaned}")
                     self._entry_chunk_idx.append(idx)
-        self._word_vec = TfidfVectorizer(ngram_range=(1, 2), stop_words="english", sublinear_tf=True)
+        self._word_vec = TfidfVectorizer(ngram_range=(1, 2), stop_words=_FAQ_STOP_WORDS, sublinear_tf=True)
         self._char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
         self._word_mat = self._word_vec.fit_transform(self._entry_texts)
         self._char_mat = self._char_vec.fit_transform(self._entry_texts)
@@ -93,9 +123,18 @@ class FAQEngine:
             idx += 1
         return chunks
 
+    @staticmethod
+    def _expand_query(query: str) -> str:
+        expanded = query
+        for pat, extra in _QUERY_SYNONYMS:
+            if re.search(pat, expanded, re.IGNORECASE):
+                expanded = f"{expanded} {extra}"
+        return expanded
+
     def retrieve(self, query: str, top_k: int = 2) -> list[tuple[KBChunk, float]]:
-        q_w = self._word_vec.transform([query])
-        q_c = self._char_vec.transform([query])
+        expanded = self._expand_query(query)
+        q_w = self._word_vec.transform([expanded])
+        q_c = self._char_vec.transform([expanded])
         sim_w = cosine_similarity(q_w, self._word_mat).ravel()
         sim_c = cosine_similarity(q_c, self._char_mat).ravel()
         hybrid = 0.65 * sim_w + 0.35 * sim_c
@@ -176,8 +215,9 @@ class FAQEngine:
 
         asks_unknown_repair = any(re.search(p, q, re.IGNORECASE) for p in UNKNOWN_REPAIR_COST_PATTERNS)
         asks_inspection = bool(re.search(r"\b(?:inspection|visiting|diagnostic)\s*(?:fee|charge)?\b", q, re.IGNORECASE))
+        asks_ro_checkup_note = bool(re.search(r"\bro\b.*\breplacement\b|\bfilter\s+replacement\b", q, re.IGNORECASE))
 
-        # Case 7 guard: NEVER bypass unknown repair-cost abstention even if the customer also mentions inspection fee
+        # Case 7 guard: NEVER bypass unknown repair/replacement-cost abstention even if routine fees are mentioned
         if asks_unknown_repair:
             if asks_inspection:
                 ans = (
@@ -185,6 +225,14 @@ class FAQEngine:
                     "aren't in my fixed price list (final cost requires an on-site diagnosis). "
                     "I can confirm our standard doorstep inspection fee is ₹199 (waived if you approve the quote). "
                     "I'm passing your request to a human support specialist who will confirm the repair quote with you."
+                )
+                citations = ["KB-02: Fixed Routine Service & Cleaning Prices (NOT Repair Estimates)"]
+            elif asks_ro_checkup_note:
+                ans = (
+                    "I don't know the exact RO filter replacement cost because replacement parts are billed separately "
+                    "after on-site inspection and aren't in my fixed price list. "
+                    "I can confirm the routine RO membrane check-up fee is ₹199 (excluding parts). "
+                    "I'm passing your request to a human support specialist who will confirm the replacement quote."
                 )
                 citations = ["KB-02: Fixed Routine Service & Cleaning Prices (NOT Repair Estimates)"]
             else:
@@ -219,7 +267,7 @@ class FAQEngine:
                 escalation_reason=f"RAG low confidence ({best_score:.2f} < {self.similarity_threshold:.2f}); routed to human.",
             )
 
-        snippet = self._extract_best_snippet(q, best_chunk)
+        snippet = self._extract_best_snippet(self._expand_query(q), best_chunk)
         return RAGAnswer(
             question=q,
             answered=True,

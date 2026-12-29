@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,24 +25,24 @@ def is_configured_secret(value: str) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    llm_provider: str = os.getenv("LLM_PROVIDER", "auto").lower()
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
-    openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto").lower())
+    gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+    openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
+    openai_model: str = field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
 
-    langsmith_tracing: bool = os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
-    langsmith_api_key: str = os.getenv("LANGSMITH_API_KEY", "")
-    langsmith_project: str = os.getenv("LANGSMITH_PROJECT", "voice-ai-repair-agent")
+    langsmith_tracing: bool = field(default_factory=lambda: os.getenv("LANGSMITH_TRACING", "false").lower() == "true")
+    langsmith_api_key: str = field(default_factory=lambda: os.getenv("LANGSMITH_API_KEY", ""))
+    langsmith_project: str = field(default_factory=lambda: os.getenv("LANGSMITH_PROJECT", "voice-ai-repair-agent"))
 
-    postgres_url: str = os.getenv("POSTGRES_URL", "")
-    mongo_uri: str = os.getenv("MONGO_URI", "")
-    mongo_db_name: str = os.getenv("MONGO_DB_NAME", "repair_agent")
+    postgres_url: str = field(default_factory=lambda: os.getenv("POSTGRES_URL", ""))
+    mongo_uri: str = field(default_factory=lambda: os.getenv("MONGO_URI", ""))
+    mongo_db_name: str = field(default_factory=lambda: os.getenv("MONGO_DB_NAME", "repair_agent"))
 
-    visit_date: str = os.getenv("VISIT_DATE", "2026-12-29")
-    rag_similarity_threshold: float = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.22"))
-    max_wrong_key_retries: int = int(os.getenv("MAX_WRONG_KEY_RETRIES", "2"))
-    max_no_answer_retries: int = int(os.getenv("MAX_NO_ANSWER_RETRIES", "2"))
+    visit_date: str = field(default_factory=lambda: os.getenv("VISIT_DATE", "2026-12-29"))
+    rag_similarity_threshold: float = field(default_factory=lambda: float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.22")))
+    max_wrong_key_retries: int = field(default_factory=lambda: int(os.getenv("MAX_WRONG_KEY_RETRIES", "2")))
+    max_no_answer_retries: int = field(default_factory=lambda: int(os.getenv("MAX_NO_ANSWER_RETRIES", "2")))
 
     mock_data_path: Path = PROJECT_ROOT / "data" / "mock_data.json"
     kb_path: Path = PROJECT_ROOT / "data" / "knowledge_base" / "faq_and_pricing.md"

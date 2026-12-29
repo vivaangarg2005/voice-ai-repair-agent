@@ -126,7 +126,8 @@ def run_daily_campaign(
 ) -> dict[str, Any]:
     """Reset & seed mock data, run all 10 visits through LangGraph, then promote waitlist."""
     mock_data = load_mock_data(settings)
-    visit_date = mock_data["visit_date"]
+    visit_date = settings.visit_date or mock_data["visit_date"]
+    mock_data = {**mock_data, "visit_date": visit_date}
     db.reset_and_seed(mock_data)
     mongo.reset()
 

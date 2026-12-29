@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Optional
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -12,6 +13,9 @@ from src.llm.guardrails import apply_safety_backstop, deterministic_extract
 from src.schemas import ExtractedVisitDetails
 
 logger = logging.getLogger(__name__)
+
+_CIRCUIT_BREAKER_THRESHOLD = 2
+_CIRCUIT_BREAKER_COOLDOWN_S = 30.0
 
 EXTRACTION_SYSTEM_PROMPT = """You are the Detail Collection Agent for HomeCare Appliances (India).
 Convert the customer's Hindi (Devanagari), Hinglish, or English reply into strictly valid JSON matching the ExtractedVisitDetails schema.
@@ -39,17 +43,6 @@ EXTRACTION_PROMPT = ChatPromptTemplate.from_messages(
             "Initial DTMF intent: {dtmf_intent}\n"
             "Customer reply: {customer_reply}",
         ),
-    ]
-)
-
-REASON_PROMPT = ChatPromptTemplate.from_messages(
-    [
-        (
-            "system",
-            "Summarize this scheduling decision in exactly ONE crisp, professional English sentence (max 22 words). "
-            "Include key facts (slot, technician, waitlist ID, safety/DND/conflict reason) verbatim.",
-        ),
-        ("human", "{raw_facts}"),
     ]
 )
 
@@ -98,6 +91,8 @@ class DetailExtractor:
         self.settings = settings
         self.llm, self.llm_mode = build_chat_model(settings)
         self._structured_chain = None
+        self._consecutive_failures = 0
+        self._circuit_open_until = 0.0
         if self.llm is not None:
             self._structured_chain = EXTRACTION_PROMPT | self.llm.with_structured_output(ExtractedVisitDetails)
 
@@ -121,6 +116,11 @@ class DetailExtractor:
             )
 
         if self._structured_chain is not None:
+            if time.monotonic() < self._circuit_open_until:
+                fallback = deterministic_extract(
+                    customer_reply, default_intent=dtmf_intent, fallback_appliance=appliance_type
+                )
+                return fallback, f"{self.llm_mode}->circuit_open_guardrail"
             try:
                 result = self._structured_chain.invoke(
                     {
@@ -129,11 +129,30 @@ class DetailExtractor:
                         "customer_reply": customer_reply,
                     }
                 )
+                if isinstance(result, dict):
+                    result = ExtractedVisitDetails.model_validate(result)
                 if isinstance(result, ExtractedVisitDetails):
+                    self._consecutive_failures = 0
+                    self._circuit_open_until = 0.0
                     safe = apply_safety_backstop(result, customer_reply)
                     return safe, self.llm_mode
+                logger.warning("Unexpected structured output type (%s); using deterministic backstop.", type(result).__name__)
+                fallback = deterministic_extract(
+                    customer_reply, default_intent=dtmf_intent, fallback_appliance=appliance_type
+                )
+                return fallback, f"{self.llm_mode}->fallback_guardrail"
             except Exception as exc:
-                logger.warning("Live LLM call failed (%s); using deterministic backstop.", exc)
+                self._consecutive_failures += 1
+                if self._consecutive_failures >= _CIRCUIT_BREAKER_THRESHOLD:
+                    self._circuit_open_until = time.monotonic() + _CIRCUIT_BREAKER_COOLDOWN_S
+                    logger.warning(
+                        "Live LLM failed %dx (%s); opening circuit breaker for %.0fs.",
+                        self._consecutive_failures,
+                        exc,
+                        _CIRCUIT_BREAKER_COOLDOWN_S,
+                    )
+                else:
+                    logger.warning("Live LLM call failed (%s); using deterministic backstop.", exc)
                 fallback = deterministic_extract(
                     customer_reply, default_intent=dtmf_intent, fallback_appliance=appliance_type
                 )

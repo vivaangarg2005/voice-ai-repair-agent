@@ -48,9 +48,9 @@ def _bootstrap():
 
 
 class SimulateCallRequest(BaseModel):
-    visit_id: str = Field(default="V001")
-    dtmf_sequence: list[str] = Field(default_factory=lambda: ["1"])
-    customer_reply: str = Field(default="")
+    visit_id: str = Field(default="V001", min_length=1, max_length=64)
+    dtmf_sequence: list[str] = Field(default_factory=lambda: ["1"], max_length=10)
+    customer_reply: str = Field(default="", max_length=2000)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -97,7 +97,7 @@ def get_state() -> dict[str, Any]:
         "dnd_customers": db.get_dnd_customers(),
         "human_handoffs": mongo.find_human_handoffs(visit_date),
         "mongo_query": mongo.get_human_handoff_mongo_query(),
-        "sample_mongo_doc": mongo.find_session_by_visit("V001"),
+        "sample_mongo_doc": mongo.find_session_by_visit("V001") or (mongo.all_sessions()[-1] if mongo.all_sessions() else None),
         "last_campaign": _state.get("last_campaign"),
     }
 
@@ -120,12 +120,14 @@ def simulate_call(req: SimulateCallRequest) -> dict[str, Any]:
     _bootstrap()
     try:
         out = _state["graph"].run_visit(
-            visit_id=req.visit_id,
-            dtmf_sequence=req.dtmf_sequence,
+            visit_id=req.visit_id.strip(),
+            dtmf_sequence=[str(x).strip() for x in req.dtmf_sequence],
             customer_reply=req.customer_reply,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (SlotConflictError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {
         "session_id": out.get("session_id"),
         "visit_id": out.get("visit_id"),

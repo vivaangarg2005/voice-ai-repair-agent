@@ -35,12 +35,12 @@ SAFETY_URGENT_PATTERNS = [
     (r"\bburn(?:ing|t)?\s+smell\b", "Customer reported a burning smell from the appliance."),
     (r"\bsmell(?:s|ing)?\s+(?:like\s+)?burn", "Customer reported a burning odor from the appliance."),
     (r"\bjali\s+hui\b|\bjalne\s+ki\s+badbu\b", "Customer reported burning smell (Hindi/Hinglish)."),
-    (r"\bsmoke\b|\bdhuan\b|धुआं|धुआँ", "Customer reported smoke from the appliance."),
+    (r"\bsmoke\b|\bdhuan\b|\bdhua\b|\bdhuein\b|धुआं|धुआँ", "Customer reported smoke from the appliance."),
     (r"\bspark(?:s|ing|ed)?\b|\bchingari\b|स्पार्क|चिंगारी", "Customer reported electrical sparking."),
-    (r"\bshort\s+circuit\b", "Customer reported a possible short circuit."),
+    (r"\bshort[\s\-]+circuit\b", "Customer reported a possible short circuit."),
     (r"\belectric(?:al)?\s+shock\b|\bshock\b|\bcurrent\s+lag|\bjhatk[ae]\b|करंट|झटका", "Customer reported electric shock risk."),
     (r"\bgas\s+leak(?:age|ing)?\b|गैस\s*लीक", "Customer reported a gas leak hazard."),
-    (r"\bfire\b|\bflame\b|आग\s+लग", "Customer reported fire/flame hazard."),
+    (r"\bfire\b|\bflame\b|\baag\s+lag|\baag\b|आग\s+लग", "Customer reported fire/flame hazard."),
     (r"जलने\s*की\s*बदबू|जल\s*रहा", "Customer reported burning appliance hazard (Hindi)."),
 ]
 
@@ -50,17 +50,31 @@ CANCEL_OVERRIDE_PATTERNS = [
     r"\b(?:am|i'?m)\s+not\s+(?:at\s+)?home\b",
     r"\bnobody\s+(?:will\s+be|is)\s+(?:at\s+)?home\b",
     r"\bno\s+one\s+(?:will\s+be|is)\s+(?:at\s+)?home\b",
-    r"\bout\s+of\s+town\b",
+    r"\bout\s+of\s+(?:town|station)\b",
+    r"\bnot\s+in\s+town\b",
+    r"\btravell?ing\s+tomorrow\b",
     r"\bnot\s+available\s+tomorrow\b",
     r"\bnot\s+be\s+available\b",
     r"\bplease\s+cancel\b",
-    r"\bcancel\s+(?:it|the\s+visit|my\s+visit|kar)\b",
+    r"\bcancel\s+(?:it|the\s+visit|my\s+visit|my\s+appointment|the\s+appointment|my\s+booking|the\s+booking|kar)\b",
     # Do not match rescheduling phrases like "don't come late" or "don't come in the morning"
     r"\b(?:do\s+not|don'?t)\s+come(?:\s+(?:tomorrow|today|at\s+all))?\s*(?:[.,!?]|$)",
     r"\bghar\s+(?:par|pe)\s+koi\s+nahi\b",
-    r"\bghar\s+(?:par|pe)\s+nahi\b",
+    r"\bghar\s+(?:par|pe)\s+nahi(?:\s+(?!tha\b|thi\b|the\b)[a-z]+|\s*$|\s*[.,!?])",
     r"\bnahi\s+rahung[ai]\b",
-    r"घर\s*पर\s*नहीं|नहीं\s*रहूँ?ग[ाी]|कैंसिल",
+    r"घर\s*पर\s*नहीं(?!\s*थ[ाीे])|नहीं\s*रहूँ?ग[ाी]|कैंसिल(?!\s*मत)",
+]
+
+NEGATED_CANCEL_PREFIX_RE = re.compile(
+    r"(?:do\s+not|don'?t|never|mat|nahi|not)\s+$",
+    re.IGNORECASE,
+)
+
+RESCHEDULE_PATTERNS = [
+    r"\breschedule\b",
+    r"\bshift\s+(?:it|my\s+visit|the\s+visit|to)\b",
+    r"\bchange\s+(?:the\s+|my\s+)?(?:slot|time|timing)\b",
+    r"\bmove\s+(?:it|my\s+visit|the\s+visit)\s+to\b",
 ]
 
 AMBIGUOUS_TIME_PATTERNS = [
@@ -75,8 +89,28 @@ AMBIGUOUS_TIME_PATTERNS = [
     r"\bdekhte\s+hain\b",
     r"\bkabhi\s+bhi\b",
     r"\bdopahar\s+ke\s+baad\b",
+    r"\b(?:after|before)\s+(?:noon|\d{1,2}\s*(?:am|pm|a\.m\.|p\.m\.))\b",
     r"शायद|कभी\s*भी|दोपहर\s*के\s*बाद",
 ]
+
+DISJUNCTIVE_SLOT_PATTERNS = [
+    r"\b(?:morning|afternoon|evening|subah|dopahar|shaam)\s+(?:or|ya|\/)\s+(?:morning|afternoon|evening|subah|dopahar|shaam)\b",
+    r"\b(?:9|09|12|3|15)\s*(?:to|se|-|–)\s*(?:12|3|15|6|18)\s*(?:am|pm)?\s+(?:or|ya|\/)\s+(?:9|09|12|3|15)\s*(?:to|se|-|–)\s*(?:12|3|15|6|18)\b",
+]
+
+NON_HAZARD_CONTEXT_PATTERNS = [
+    r"\bfire\s+(?:alarm|extinguisher|exit|safety|department)\b",
+]
+
+NEGATED_HAZARD_RE = re.compile(
+    r"\b(?:no|not|without|zero)\s+(?:any\s+)?$",
+    re.IGNORECASE,
+)
+
+NEGATED_HAZARD_AFTER_RE = re.compile(
+    r"^\s*(?:nahi|nahin|na)\b",
+    re.IGNORECASE,
+)
 
 HEDGING_TIME_PATTERNS = [
     r"\bmaybe\b",
@@ -115,7 +149,12 @@ APPLIANCE_KEYWORDS: list[tuple[str, str]] = [
 
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 HINGLISH_MARKERS = re.compile(
-    r"\b(mera|meri|mere|nahi|kar|raha|rahi|hai|hain|subah|dopahar|shaam|baje|paas|samne|ghar|kal|waise|kya|kitna|aur|se|ke|ko|bhejo|dijiye|badbu|hua|tha|koi|dobara|mat|rahunga|rahungi|baad)\b",
+    r"\b(mera|meri|mere|mujhe|aap|aaj|mein|nahi|kar|karo|karna|kardo|raha|rahi|hai|hain|gaya|gayi|aag|lag|thanda|kaam|pani|paani|gir|subah|dopahar|shaam|baje|paas|samne|ghar|kal|waise|kya|kitna|aur|se|ke|ko|bhejo|dijiye|badbu|hua|tha|koi|dobara|mat|rahunga|rahungi|baad|theek|phone)\b",
+    re.IGNORECASE,
+)
+
+NON_LANDMARK_PART_RE = re.compile(
+    r"^(?:the\s+|my\s+)?(?:plug|socket|switch|wire|wiring|cord|cable|panel|motor|coil|pipe|door|drain|fan|pcb|filter|unit|body|outlet|breaker|mcb|switchboard|burner|hose)$",
     re.IGNORECASE,
 )
 
@@ -137,21 +176,51 @@ def check_dnd(text: str) -> bool:
 
 def check_safety_urgent(text: str) -> Optional[str]:
     t = text or ""
+    # Strip benign phrases like "fire alarm" / "fire extinguisher" before checking fire keyword
+    cleaned = t
+    for benign in NON_HAZARD_CONTEXT_PATTERNS:
+        cleaned = re.sub(benign, " ", cleaned, flags=re.IGNORECASE)
     for pat, reason in SAFETY_URGENT_PATTERNS:
-        if re.search(pat, t, re.IGNORECASE):
+        for m in re.finditer(pat, cleaned, re.IGNORECASE):
+            prefix = cleaned[max(0, m.start() - 16):m.start()]
+            suffix = cleaned[m.end():m.end() + 14]
+            if NEGATED_HAZARD_RE.search(prefix) or NEGATED_HAZARD_AFTER_RE.search(suffix):
+                continue
             return reason
     return None
 
 
 def check_cancel_override(text: str) -> bool:
     t = text or ""
-    return any(re.search(pat, t, re.IGNORECASE) for pat in CANCEL_OVERRIDE_PATTERNS)
+    if re.search(r"\bcancel\s+mat\s+kar|\bmat\s+cancel\s+kar", t, re.IGNORECASE):
+        return False
+    for pat in CANCEL_OVERRIDE_PATTERNS:
+        for m in re.finditer(pat, t, re.IGNORECASE):
+            prefix = t[max(0, m.start() - 20):m.start()]
+            if "cancel" in pat and NEGATED_CANCEL_PREFIX_RE.search(prefix):
+                continue
+            return True
+    return False
+
+
+def check_reschedule_request(text: str) -> bool:
+    t = text or ""
+    return any(re.search(pat, t, re.IGNORECASE) for pat in RESCHEDULE_PATTERNS)
+
+
+def has_ambiguous_time_phrase(text: str) -> bool:
+    t = text or ""
+    return any(re.search(p, t, re.IGNORECASE) for p in AMBIGUOUS_TIME_PATTERNS) or any(
+        re.search(p, t, re.IGNORECASE) for p in DISJUNCTIVE_SLOT_PATTERNS
+    )
 
 
 def extract_explicit_slot(text: str) -> Optional[str]:
     t = text or ""
-    # Hedging words like "maybe" / "shayad" make even a named slot tentative and require confirmation
+    # Hedging words ("maybe"/"shayad") or disjunctive choices ("morning or evening") require confirmation
     if any(re.search(p, t, re.IGNORECASE) for p in HEDGING_TIME_PATTERNS):
+        return None
+    if any(re.search(p, t, re.IGNORECASE) for p in DISJUNCTIVE_SLOT_PATTERNS):
         return None
     for pat, code in EXPLICIT_SLOT_RULES:
         for m in re.finditer(pat, t, re.IGNORECASE):
@@ -160,7 +229,7 @@ def extract_explicit_slot(text: str) -> Optional[str]:
                 continue
             return code
     # Fall back to single unambiguous time-of-day words ONLY when not ambiguous and not negated
-    if not any(re.search(p, t, re.IGNORECASE) for p in AMBIGUOUS_TIME_PATTERNS):
+    if not has_ambiguous_time_phrase(t):
         for pat, code in SINGLE_TIME_WORD_RULES:
             for m in re.finditer(pat, t, re.IGNORECASE):
                 prefix = t[max(0, m.start() - 28):m.start()]
@@ -179,7 +248,10 @@ def extract_question(text: str) -> Optional[str]:
     for sent in sentences:
         if "?" in sent:
             return sent.strip()
-    if re.search(r"\b(how much|cost|charge|price|warranty|payment|cancel fee|kitna|kharcha|fees?)\b", t, re.IGNORECASE):
+    # Ignore pure exclamations like "Shocked by the high price of repair!"
+    if t.endswith("!") and not re.search(r"\b(how much|what is|what are|can i|do you|kitna)\b", t, re.IGNORECASE):
+        return None
+    if re.search(r"\b(how much|what(?:'s| is| are)\b.{0,30}(?:cost|charge|price|fee|warranty|payment|hours?|timings?)|do you accept|can i pay|kitna\b|kharcha\b|cancel(?:lation)? fee)\b", t, re.IGNORECASE):
         return t
     return None
 
@@ -218,7 +290,9 @@ def extract_landmark(text: str) -> Optional[str]:
     )
     m = re.search(prep_pat, t, re.IGNORECASE)
     if m:
-        return m.group(1).strip(" ,.")
+        candidate = m.group(1).strip(" ,.")
+        if not NON_LANDMARK_PART_RE.match(candidate):
+            return candidate
     return None
 
 
@@ -228,26 +302,30 @@ def _summarize_problem(text: str, appliance: Optional[str]) -> Optional[str]:
         hazards: list[str] = []
         if re.search(r"burn(?:ing|t)?\s+smell|smell.*burn|jali\s+hui|jalne\s+ki\s+badbu|जलने\s*की\s*बदबू|जल\s*रहा", t, re.IGNORECASE):
             hazards.append("burning smell")
-        if re.search(r"smoke|dhuan|धुआं|धुआँ", t, re.IGNORECASE):
+        if re.search(r"smoke|dhuan|dhua|dhuein|धुआं|धुआँ", t, re.IGNORECASE):
             hazards.append("smoke")
         if re.search(r"spark|chingari|स्पार्क|चिंगारी", t, re.IGNORECASE):
             hazards.append("electrical sparking")
-        if re.search(r"short\s+circuit", t, re.IGNORECASE):
+        if re.search(r"short[\s\-]+circuit", t, re.IGNORECASE):
             hazards.append("short circuit")
         if re.search(r"shock|current\s+lag|jhatk[ae]|करंट|झटका", t, re.IGNORECASE):
             hazards.append("electric shock")
         if re.search(r"gas\s+leak|गैस\s*लीक", t, re.IGNORECASE):
             hazards.append("gas leak")
-        if re.search(r"fire|flame|आग\s+लग", t, re.IGNORECASE):
+        if re.search(r"fire|flame|\baag\b|आग\s+लग", t, re.IGNORECASE):
             hazards.append("fire/flame")
         label = " and ".join(hazards) if hazards else "safety hazard"
         return f"{appliance or 'Appliance'} {label}"
     mappings = [
-        (r"not\s+cooling|cooling.*nahi", "Not cooling properly"),
-        (r"water\s+dripp|पानी\s*टपक", "Water dripping from unit"),
+        (r"not\s+cooling|cooling.*nahi|thanda\s+nahi", "Not cooling properly"),
+        (r"water\s+dripp|पानी\s*टपक|pa?ani\s+(?:tapak|gir)", "Water dripping from unit"),
+        (r"not\s+draining|won'?t\s+drain", "Drainage issue (not draining water)"),
         (r"drain.*leak|pipe.*leak", "Drainage pipe leaking water"),
-        (r"noisy|loud\s+noise|spin", "Noisy spin cycle"),
+        (r"not\s+spinning|won'?t\s+spin|spin\s+nahi", "Not spinning properly"),
+        (r"noisy|loud\s+noise", "Noisy spin cycle"),
+        (r"heating\s+element\s+(?:broken|faulty|dead)", "Heating element faulty"),
         (r"not\s+heating|garam\s+nahi", "Not heating properly"),
+        (r"not\s+working|kaam\s+nahi\s+kar", "Appliance not working"),
         (r"leak", "Water leakage reported"),
     ]
     for pat, desc in mappings:
@@ -263,23 +341,26 @@ def deterministic_extract(text: str, default_intent: str = "CONFIRM", fallback_a
     dnd = check_dnd(t)
     urgent_reason = check_safety_urgent(t)
     cancel_override = check_cancel_override(t)
+    reschedule_req = check_reschedule_request(t)
     slot_code = extract_explicit_slot(t)
-    is_vague = slot_code is None and any(re.search(p, t, re.IGNORECASE) for p in AMBIGUOUS_TIME_PATTERNS)
+    is_vague = slot_code is None and has_ambiguous_time_phrase(t)
     question = extract_question(t)
     appliance = extract_appliance(t) or fallback_appliance
     landmark = extract_landmark(t)
     problem = _summarize_problem(t, appliance)
 
-    if dnd:
-        intent = "DND_OPT_OUT"
-    elif urgent_reason:
+    if urgent_reason:
         intent = "URGENT_SAFETY"
+    elif dnd:
+        intent = "DND_OPT_OUT"
     elif cancel_override:
         intent = "CANCEL"
     elif is_vague:
         intent = "RESCHEDULE" if default_intent == "RESCHEDULE" else "UNCLEAR"
-    elif question and not problem and not slot_code:
+    elif question and not slot_code:
         intent = "ASK_QUESTION"
+    elif reschedule_req:
+        intent = "RESCHEDULE"
     else:
         intent = default_intent if default_intent in ("CONFIRM", "CANCEL", "RESCHEDULE") else "CONFIRM"
 
@@ -339,12 +420,14 @@ def apply_safety_backstop(details: ExtractedVisitDetails, raw_text: str) -> Extr
 
     if not effective_dnd and not effective_urgent and check_cancel_override(raw_text):
         updates.update(customer_intent="CANCEL", is_ambiguous=False, ambiguity_reason=None, needs_clarification=False)
+    elif not effective_dnd and not effective_urgent and details.customer_intent == "CONFIRM" and check_reschedule_request(raw_text):
+        updates.update(customer_intent="RESCHEDULE")
 
     explicit_slot = extract_explicit_slot(raw_text)
     if explicit_slot and not details.slot_code:
         updates.update(slot_code=explicit_slot, preferred_time_slot=SLOT_LABELS[explicit_slot])
 
-    if not explicit_slot and any(re.search(p, raw_text or "", re.IGNORECASE) for p in AMBIGUOUS_TIME_PATTERNS):
+    if not explicit_slot and has_ambiguous_time_phrase(raw_text):
         if not effective_dnd and not effective_urgent and not check_cancel_override(raw_text):
             updates.update(
                 slot_code=None,
