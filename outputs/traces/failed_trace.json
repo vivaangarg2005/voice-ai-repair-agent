@@ -1,8 +1,8 @@
 {
   "trace_name": "failed_voice_visit_db_double_booking",
-  "trace_id": "fdf6cb5c-d152-4c8f-a493-3da2b101f0a0",
+  "trace_id": "2a4e1e72-c423-458f-8588-e3b53d2b3ada",
   "langsmith_project": "voice-ai-repair-agent",
-  "langsmith_uploaded": false,
+  "langsmith_uploaded": true,
   "status": "error",
   "span_count": 6,
   "metadata": {
@@ -15,24 +15,24 @@
   },
   "spans": [
     {
-      "run_id": "01a2c08c-9b6f-75aa-98f8-8b1c3d76dcd4",
+      "run_id": "01a2cb8c-8f10-7081-a09e-03f9095b7303",
       "parent_run_id": null,
       "name": "FAILED_TRACE_V004_DB_DOUBLE_BOOKING",
       "type": "chain",
       "status": "error",
-      "started_at": "2026-12-29T06:46:10.031865+00:00",
+      "started_at": "2026-12-31T10:01:56.240665+00:00",
       "error_type": "SlotConflictError",
       "error_message": "Double-booking blocked by UNIQUE constraint (technician=T1, date=2026-12-29, slot=MORNING_09_12): UNIQUE constraint failed: final_schedule.technician_id, final_schedule.visit_date, final_schedule.slot_code",
-      "latency_ms": 15.35
+      "latency_ms": 15.97
     },
     {
-      "run_id": "01a2c08c-9b71-7435-980f-fe5b61d3a0df",
-      "parent_run_id": "01a2c08c-9b6f-75aa-98f8-8b1c3d76dcd4",
+      "run_id": "01a2cb8c-8f11-7624-ac13-c28bc5bbdfbd",
+      "parent_run_id": "01a2cb8c-8f10-7081-a09e-03f9095b7303",
       "name": "calling_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:46:10.033947+00:00",
-      "latency_ms": 8.96,
+      "started_at": "2026-12-31T10:01:56.241951+00:00",
+      "latency_ms": 7.57,
       "output_keys": [
         "agent_logs",
         "attempts_used",
@@ -43,22 +43,22 @@
       ]
     },
     {
-      "run_id": "01a2c08c-9b7a-73c0-b79d-197ebdfd5d39",
-      "parent_run_id": "01a2c08c-9b71-7435-980f-fe5b61d3a0df",
+      "run_id": "01a2cb8c-8f18-71ec-abcf-b7a08082dd0a",
+      "parent_run_id": "01a2cb8c-8f11-7624-ac13-c28bc5bbdfbd",
       "name": "_route_after_calling",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:46:10.042783+00:00",
-      "latency_ms": 0.08
+      "started_at": "2026-12-31T10:01:56.248969+00:00",
+      "latency_ms": 0.41
     },
     {
-      "run_id": "01a2c08c-9b7b-769d-a367-f4ed2afb67bd",
-      "parent_run_id": "01a2c08c-9b6f-75aa-98f8-8b1c3d76dcd4",
+      "run_id": "01a2cb8c-8f1a-744b-aecd-f771b0e72311",
+      "parent_run_id": "01a2cb8c-8f10-7081-a09e-03f9095b7303",
       "name": "detail_agent",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:46:10.043861+00:00",
-      "latency_ms": 1.61,
+      "started_at": "2026-12-31T10:01:56.250117+00:00",
+      "latency_ms": 1.7,
       "output_keys": [
         "agent_logs",
         "extracted_json",
@@ -69,24 +69,24 @@
       ]
     },
     {
-      "run_id": "01a2c08c-9b7d-7203-b21e-1fa92e9f384e",
-      "parent_run_id": "01a2c08c-9b7b-769d-a367-f4ed2afb67bd",
+      "run_id": "01a2cb8c-8f1b-702a-9b9b-1622123a2a41",
+      "parent_run_id": "01a2cb8c-8f1a-744b-aecd-f771b0e72311",
       "name": "_route_after_detail",
       "type": "chain",
       "status": "success",
-      "started_at": "2026-12-29T06:46:10.045342+00:00",
-      "latency_ms": 0.07
+      "started_at": "2026-12-31T10:01:56.251441+00:00",
+      "latency_ms": 0.26
     },
     {
-      "run_id": "01a2c08c-9b7e-7796-9d4f-0b26776e5f95",
-      "parent_run_id": "01a2c08c-9b6f-75aa-98f8-8b1c3d76dcd4",
+      "run_id": "01a2cb8c-8f1c-74c0-83b8-8640917a3103",
+      "parent_run_id": "01a2cb8c-8f10-7081-a09e-03f9095b7303",
       "name": "decision_agent",
       "type": "chain",
       "status": "error",
-      "started_at": "2026-12-29T06:46:10.046342+00:00",
+      "started_at": "2026-12-31T10:01:56.252301+00:00",
       "error_type": "SlotConflictError",
       "error_message": "Double-booking blocked by UNIQUE constraint (technician=T1, date=2026-12-29, slot=MORNING_09_12): UNIQUE constraint failed: final_schedule.technician_id, final_schedule.visit_date, final_schedule.slot_code",
-      "latency_ms": 0.68
+      "latency_ms": 0.6
     }
   ]
 }

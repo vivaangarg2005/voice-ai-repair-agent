@@ -27,7 +27,7 @@ It processes **10 booked appliance repair visits** for tomorrow (`2026-12-29`), 
 - **LangGraph Flow Diagram:** [docs/flow_diagram.svg](docs/flow_diagram.svg) | [docs/flow_diagram.md](docs/flow_diagram.md)
 - **One-Page Integration Design (No Code):** [docs/integration_design.html](docs/integration_design.html) *(open in browser → Print / Save PDF)* | [docs/integration_design.md](docs/integration_design.md)
 - **8 Test Cases Report:** [outputs/TEST_CASES_REPORT.md](outputs/TEST_CASES_REPORT.md) | [outputs/test_cases_results.json](outputs/test_cases_results.json)
-- **LangSmith Trace Snapshots:** [outputs/traces/successful_trace.json](outputs/traces/successful_trace.json) | [outputs/traces/failed_trace.json](outputs/traces/failed_trace.json)
+- **LangSmith Traces:** Live public runs — [Successful trace (`V001`)](https://aws.smith.langchain.com/public/1267ced3-3473-4a4b-90c7-a797bcc22636/r) | [Failed trace (`V004` double-booking guard)](https://aws.smith.langchain.com/public/ebcca6fb-fa7d-46ad-b239-c104cbc7c8af/r) *(local JSON snapshots: [successful_trace.json](outputs/traces/successful_trace.json) | [failed_trace.json](outputs/traces/failed_trace.json))*
 - **Fine-Tuning Data (10 Hindi/Hinglish/English JSONL samples):** [data/finetuning_samples.jsonl](data/finetuning_samples.jsonl)
 - **3-Minute Walkthrough Script:** [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)
 - **Architecture & Technical Q&A:** [docs/ARCHITECTURE_QA.md](docs/ARCHITECTURE_QA.md)
@@ -117,6 +117,7 @@ python main.py demo
 2. Add to `.env`:
    ```env
    LANGSMITH_TRACING=true
+   LANGSMITH_ENDPOINT=https://api.smith.langchain.com  # or aws.api.smith.langchain.com / eu.api.smith.langchain.com
    LANGSMITH_API_KEY=lsv2_pt_...
    LANGSMITH_PROJECT=voice-ai-repair-agent
    ```
