@@ -7,6 +7,8 @@ services:
     envVars:
       - key: LLM_PROVIDER
         value: auto
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: LANGSMITH_TRACING
         value: "false"
       - key: VISIT_DATE
