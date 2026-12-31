@@ -684,7 +684,7 @@
   function renderResult(d) {
     document.getElementById('sim-result').innerHTML = `
       <div class="result" aria-live="polite">
-        <div class="result-head">${pill(d.final_status)}${d.handoff_priority ? pill(d.handoff_priority) : ''}</div>
+        <div class="result-head">${pill(d.final_status)}${d.handoff_priority ? pill(d.handoff_priority) : ''}${d.llm_mode ? `<span class="badge ${String(d.llm_mode).includes('fallback') || String(d.llm_mode).includes('circuit') || d.llm_mode === 'mock_offline' ? 'warn' : 'ok'}">LLM: ${esc(d.llm_mode)}</span>` : ''}</div>
         <p class="reply">${esc(d.final_customer_message || 'No reply was generated.')}</p>
         <p class="reason">Reason: ${esc(d.one_line_reason || 'Not provided')}</p>
         <details>

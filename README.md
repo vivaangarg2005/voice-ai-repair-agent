@@ -127,7 +127,7 @@ python main.py demo
 
 The repo includes a `Dockerfile`, `.dockerignore`, `Procfile`, and `render.yaml` so you can deploy the FastAPI dashboard directly:
 
-- **Render (Blueprint):** Push to GitHub → Render Dashboard → **New → Blueprint** → select `voice-ai-repair-agent` → **Apply**. Uses `Dockerfile` with health check `/healthz` and defaults to `LLM_PROVIDER=mock` so the live demo starts immediately with zero paid API keys. (Add `GEMINI_API_KEY`, `LANGSMITH_API_KEY`, `POSTGRES_URL`, or `MONGO_URI` in Render's Environment tab if desired.)
+- **Render (Blueprint):** Push to GitHub → Render Dashboard → **New → Blueprint** → select `voice-ai-repair-agent` → **Apply**. Uses `Dockerfile` with health check `/healthz` and `LLM_PROVIDER=auto` (runs offline in `mock_offline` mode with zero paid API keys, and automatically switches to Gemini/OpenAI when you add `GEMINI_API_KEY` or `OPENAI_API_KEY` in Render's Environment tab). Add `LANGSMITH_API_KEY`, `POSTGRES_URL`, or `MONGO_URI` if desired.
 - **Railway:** Create a new project from the GitHub repo; Railway auto-detects `Dockerfile` / `Procfile` and exposes `$PORT`.
 - **Docker locally:** `docker build -t voice-ai-repair-agent . && docker run -p 8000:8000 voice-ai-repair-agent`
 
