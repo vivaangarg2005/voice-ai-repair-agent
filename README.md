@@ -1,10 +1,12 @@
 # HomeCare Voice AI Repair Agent
 
 [![CI](https://github.com/vivaangarg2005/voice-ai-repair-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/vivaangarg2005/voice-ai-repair-agent/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-live%20on%20Render-46E3B7?logo=render&logoColor=000)](https://voice-ai-repair-agent.onrender.com)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776ab?logo=python&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1c3c3c)
 ![FastAPI](https://img.shields.io/badge/api-FastAPI-009688?logo=fastapi&logoColor=white)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/vivaangarg2005/voice-ai-repair-agent)
+
+> **Live Demo:** https://voice-ai-repair-agent.onrender.com *(Dashboard: `/` • Integration Design: `/docs/integration` • Flow Diagram: `/docs/flow` • Note: Render free tier may take ~30s to wake after idle.)*
 
 A production-minded **multi-agent Voice AI confirmation, detail extraction, RAG FAQ, and technician scheduling system** built with **LangGraph**, **LangChain**, **RAG**, **PostgreSQL**, **MongoDB**, and **LangSmith**.
 
