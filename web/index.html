@@ -437,14 +437,35 @@
     .result-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
     .reply {
       margin: 0;
-      padding: 11px 13px;
+      padding: 12px 14px;
       background: #14213a;
       border: 1px solid rgba(56, 189, 248, 0.22);
       border-radius: 4px 12px 12px 12px;
-      max-width: 68ch;
-      white-space: pre-wrap;
+      max-width: 72ch;
       overflow-wrap: anywhere;
     }
+    .reply-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 7px;
+    }
+    .reply-list li { color: var(--text); line-height: 1.5; }
+    .reply-list li strong { color: var(--accent); font-weight: 600; }
+    .fact-list {
+      margin: 11px 0 0;
+      padding: 10px 12px 10px 26px;
+      list-style: disc;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 4px 18px;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+    }
+    .fact-list strong { color: var(--text); font-weight: 600; }
     .reason { margin: 10px 0 0; color: var(--muted); font-size: 0.81rem; }
     .result details { margin-top: 10px; border-top: 1px solid var(--border-subtle); padding-top: 9px; }
     .result summary { cursor: pointer; color: var(--accent); font-size: 0.8rem; font-weight: 500; }
@@ -681,14 +702,70 @@
     document.getElementById('sim-reply').value = r;
   }
 
+  function formatReplyBullets(msg, d) {
+    const raw = String(msg || 'No reply was generated.').trim();
+    const sections = raw.split(/\s*\|\s*/).map(s => s.trim()).filter(Boolean);
+    const items = [];
+    const ragAnswered = Boolean(d.rag_interactions?.some(r => r && r.answered));
+
+    for (const sec of sections) {
+      const hindiIdx = sec.search(/\bHindi:\s*/i);
+      const mainPart = hindiIdx >= 0 ? sec.slice(0, hindiIdx).trim() : sec;
+      const hindiPart = hindiIdx >= 0 ? sec.slice(hindiIdx).replace(/^Hindi:\s*/i, '').trim() : '';
+
+      if (mainPart) {
+        if (/^All set!/i.test(mainPart)) {
+          items.push({ label: 'Booking', text: mainPart });
+        } else {
+          const sentences = mainPart
+            .split(/(?<!\b\d\.)(?<=[.!?])\s+(?=[A-Z0-9])/)
+            .map(x => x.trim())
+            .filter(Boolean);
+          if (sentences.length > 1) {
+            sentences.forEach((s, idx) => {
+              const label = ragAnswered && idx === 0 && sections.length > 1 && sec === sections[0] ? 'FAQ' : '';
+              items.push({ label, text: s });
+            });
+          } else {
+            const label = ragAnswered && sec === sections[0] && sections.length > 1 ? 'FAQ' : '';
+            items.push({ label, text: mainPart });
+          }
+        }
+      }
+      if (hindiPart) {
+        items.push({ label: 'Hindi', text: hindiPart });
+      }
+    }
+
+    return `<ul class="reply-list">${items.map(it =>
+      `<li>${it.label ? `<strong>${esc(it.label)}:</strong> ` : ''}${esc(it.text)}</li>`
+    ).join('')}</ul>`;
+  }
+
+  function renderExtractedFacts(d) {
+    const ex = d.extracted_json || {};
+    const rows = [];
+    if (d.assigned_technician_id) rows.push(['Technician', d.assigned_technician_id]);
+    if (d.assigned_slot_code || ex.slot_code) rows.push(['Slot', d.assigned_slot_code || ex.slot_code]);
+    if (ex.appliance_type) rows.push(['Appliance', ex.appliance_type]);
+    if (ex.appliance_problem) rows.push(['Issue', ex.appliance_problem]);
+    if (ex.address_landmark) rows.push(['Landmark', ex.address_landmark]);
+    if (ex.language_detected) rows.push(['Language', ex.language_detected]);
+    if (ex.customer_question) rows.push(['Question', ex.customer_question]);
+    if (typeof ex.confidence === 'number') rows.push(['Confidence', `${Math.round(ex.confidence * 100)}%`]);
+    if (!rows.length) return '';
+    return `<ul class="fact-list">${rows.map(([k, v]) => `<li><strong>${esc(k)}:</strong> ${esc(v)}</li>`).join('')}</ul>`;
+  }
+
   function renderResult(d) {
     document.getElementById('sim-result').innerHTML = `
       <div class="result" aria-live="polite">
         <div class="result-head">${pill(d.final_status)}${d.handoff_priority ? pill(d.handoff_priority) : ''}${d.llm_mode ? `<span class="badge ${String(d.llm_mode).includes('fallback') || String(d.llm_mode).includes('circuit') || d.llm_mode === 'mock_offline' ? 'warn' : 'ok'}">LLM: ${esc(d.llm_mode)}</span>` : ''}</div>
-        <p class="reply">${esc(d.final_customer_message || 'No reply was generated.')}</p>
-        <p class="reason">Reason: ${esc(d.one_line_reason || 'Not provided')}</p>
+        <div class="reply">${formatReplyBullets(d.final_customer_message, d)}</div>
+        ${renderExtractedFacts(d)}
+        <p class="reason"><strong>Reason:</strong> ${esc(d.one_line_reason || 'Not provided')}</p>
         <details>
-          <summary>Extracted data and retrieval details</summary>
+          <summary>Raw extracted JSON and retrieval details</summary>
           <pre>${esc(JSON.stringify({ extracted_json: d.extracted_json, rag: d.rag_interactions }, null, 2))}</pre>
         </details>
       </div>`;

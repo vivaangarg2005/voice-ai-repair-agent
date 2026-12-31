@@ -980,10 +980,17 @@ class RepairVoiceGraph:
             needs_human_review=False,
             priority="NORMAL",
         )
+        loc_phrase = ""
+        if landmark:
+            lm_clean = landmark.strip()
+            has_prep = lm_clean.lower().startswith(
+                ("near ", "behind ", "opposite ", "beside ", "in front of ", "at ", "next to ", "outside ")
+            )
+            loc_phrase = f" {lm_clean[0].lower()}{lm_clean[1:]}" if has_prep else f" near {lm_clean}"
         confirm_msg = (
             f"All set! Technician {tech['full_name']} ({tech['technician_id']}) is scheduled for "
             f"{SLOT_LABELS[target_slot]} tomorrow for your {appliance} ({problem or 'repair check'})"
-            f"{' near ' + landmark if landmark else ''}."
+            f"{loc_phrase}."
         )
         if state.get("rag_interactions"):
             rag_ans = state["rag_interactions"][-1]
